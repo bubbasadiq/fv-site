@@ -14,3 +14,9 @@ __v0_jsx-dev-runtime.ts
 node_modules
 .next/
 .DS_Store
+/app/generated/prisma
+
+# Local environment secrets
+.env
+.env.*
+!.env.example

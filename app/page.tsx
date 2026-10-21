@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, Bell, Box, BriefcaseBusiness, Check, ChevronDown, ChevronRight, ClipboardCheck, Download, FileText, FolderKanban, Grid2X2, LayoutDashboard, Menu, Plus, Search, Settings2, ShieldCheck, Truck, Upload, Users, X, type LucideIcon } from 'lucide-react'
 
 type RecordItem = { id: string; title: string; subtitle: string; status: string; meta: string; tone: string }
@@ -19,19 +19,118 @@ const modules: Module[] = [
 ]
 
 export default function Page() {
-  const [active, setActive] = useState('Home'); const [child, setChild] = useState('Company Overview'); const [expanded, setExpanded] = useState<string[]>(modules.map(m => m.label)); const [collapsed, setCollapsed] = useState(false); const [mobile, setMobile] = useState(false); const [query, setQuery] = useState(''); const [filter, setFilter] = useState('All'); const [form, setForm] = useState(false); const [selected, setSelected] = useState<RecordItem | null>(null); const [notice, setNotice] = useState(''); const [customRecords, setCustomRecords] = useState<RecordItem[]>([]); const [title, setTitle] = useState(''); const [description, setDescription] = useState(''); const [assetDocuments, setAssetDocuments] = useState<AssetDocument[]>([{ id: 'doc-001', name: 'Vehicle registration and roadworthiness', category: 'Statutory permit', expiry: '23 Oct 2026', status: 'Missing' }, { id: 'doc-002', name: 'Third-party motor insurance', category: 'Insurance', expiry: '31 Dec 2026', status: 'Missing' }, { id: 'doc-003', name: 'LASG vehicle licence', category: 'State permit', expiry: '15 Jan 2027', status: 'Missing' }, { id: 'doc-004', name: 'Vehicle inspection certificate', category: 'Inspection', expiry: '23 Oct 2026', status: 'Missing' }]); const [uploading, setUploading] = useState(false)
-  const notify = (_message: string) => {}
+  const [active, setActive] = useState('Home'); const [child, setChild] = useState('Company Overview'); const [expanded, setExpanded] = useState<string[]>(modules.map(m => m.label)); const [collapsed, setCollapsed] = useState(false); const [mobile, setMobile] = useState(false); const [query, setQuery] = useState(''); const [filter, setFilter] = useState('All'); const [form, setForm] = useState(false); const [selected, setSelected] = useState<RecordItem | null>(null); const [notice, setNotice] = useState(''); const [customRecords, setCustomRecords] = useState<RecordItem[]>([]); const [recordsLoading, setRecordsLoading] = useState(false); const [savingRecord, setSavingRecord] = useState(false); const [title, setTitle] = useState(''); const [description, setDescription] = useState(''); const [assetDocuments, setAssetDocuments] = useState<AssetDocument[]>([{ id: 'doc-001', name: 'Vehicle registration and roadworthiness', category: 'Statutory permit', expiry: '23 Oct 2026', status: 'Missing' }, { id: 'doc-002', name: 'Third-party motor insurance', category: 'Insurance', expiry: '31 Dec 2026', status: 'Missing' }, { id: 'doc-003', name: 'LASG vehicle licence', category: 'State permit', expiry: '15 Jan 2027', status: 'Missing' }, { id: 'doc-004', name: 'Vehicle inspection certificate', category: 'Inspection', expiry: '23 Oct 2026', status: 'Missing' }]); const [uploading, setUploading] = useState(false)
+  const notify = (message: string) => setNotice(message)
   const module = modules.find(m => m.label === active); const items = [...(module?.records ?? []), ...customRecords.filter(r => r.subtitle.startsWith(active))]; const statuses = ['All', ...new Set(items.map(i => i.status))]; const shown = useMemo(() => items.filter(i => (filter === 'All' || i.status === filter) && (!query || `${i.title} ${i.subtitle} ${i.meta}`.toLowerCase().includes(query.toLowerCase()))), [items, filter, query])
   const go = (label: string, page = 'Dashboard') => { setActive(label); setChild(page); setSelected(null); setFilter('All'); setQuery(''); setForm(false); setMobile(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-  const createRecord = () => { if (!module || !title.trim()) { notify('Add a title before saving'); return }; setCustomRecords(records => [...records, { id: `${module.label.slice(0, 3).toUpperCase()}-${Date.now()}`, title: title.trim(), subtitle: `${module.label} · Goksel Korkut`, status: 'Draft', meta: description.trim() || 'Created just now', tone: 'blue' }]); setTitle(''); setDescription(''); setForm(false); notify('Record created and added to this workspace') }
-  return <div className="app-shell"><aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobile ? 'sidebar-open' : ''}`}><div className="brand-row"><img className="brand-logo" src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/frontera%20logo-M14hZ0xwC4tq7uSd7xRaVHAN1caMEn.png" alt="Frontera Verde Nigeria" /><button className="icon-button sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}><Menu /></button><button className="icon-button mobile-close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div><nav className="nav-list" aria-label="Main navigation"><div className="nav-group workspace-group"><button type="button" className={`nav-group-head ${active === 'Home' || active === 'My Work' ? 'active' : ''}`} onClick={() => go('Home', 'Company Overview')} aria-label="Workspace"><LayoutDashboard /><span>Workspace</span></button></div><p className="nav-label nav-label-spaced">Modules</p>{modules.map(m => <div className="nav-group" key={m.label}><button type="button" className={`nav-group-head ${active === m.label ? 'active' : ''}`} onClick={() => { setExpanded(x => x.includes(m.label) ? x.filter(label => label !== m.label) : [...x, m.label]); if (active !== m.label) go(m.label, 'Dashboard') }}><m.icon /><span>{m.label}</span>{expanded.includes(m.label) ? <ChevronDown /> : <ChevronRight />}</button>{expanded.includes(m.label) && <div className="nav-children">{m.children.map(c => <button type="button" key={c} className={active === m.label && child === c ? 'current' : ''} onClick={event => { event.stopPropagation(); go(m.label, c) }}>{c}</button>)}</div>}</div>)}</nav><div className="sidebar-bottom"><NavButton icon={Settings2} label="System administration" active={false} onClick={() => notify('System administration is ready for administrator setup')} /><div className="profile-row"><span className="profile-avatar">GK</span><span><strong>Goksel Korkut</strong><small>COO / CFO</small></span></div></div></aside><main className="main-content"><header className="topbar"><button className="icon-button menu-trigger" onClick={() => setMobile(true)} aria-label="Open navigation"><Menu /></button><div className="breadcrumbs">Frontera Verde <ChevronRight /> {active === 'Home' ? 'Company Overview' : `${active} / ${child}`}</div><div className="topbar-actions"><label className="search-box"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search records" aria-label="Search records" /><kbd>/</kbd></label><button className="icon-button" onClick={() => notify('You have 3 notifications')} onClick={() => notify('You have 5 items awaiting your attention')} aria-label="Notifications"><Bell /><span className="notification-dot" aria-hidden="true" /></button></div></header>{active === 'Home' ? <Home go={go} notify={notify} /> : <Workspace module={module ?? modules[0]} child={child} items={shown} statuses={statuses} filter={filter} setFilter={setFilter} form={form} setForm={setForm} selected={selected} setSelected={setSelected} title={title} setTitle={setTitle} description={description} setDescription={setDescription} createRecord={createRecord} notify={notify} />}{notice && <div className="toast" role="status"><Check /> {notice}</div>}</main></div>
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadRecords() {
+      setRecordsLoading(true);
+      try {
+        const response = await fetch("/api/records", { cache: "no-store" });
+        if (!response.ok) throw new Error("Could not load saved records.");
+
+        const result = await response.json();
+        if (cancelled) return;
+
+        const savedRecords: RecordItem[] = result.records.map(
+          (record: {
+            id: string;
+            moduleKey: string;
+            title: string;
+            description: string | null;
+            status: string;
+            ownerName: string | null;
+            createdAt: string;
+          }) => ({
+            id: record.id,
+            title: record.title,
+            subtitle: `${record.moduleKey} · ${record.ownerName || "Unassigned"}`,
+            status: record.status === "DRAFT" ? "Draft" : record.status,
+            meta: record.description || `Created ${new Date(record.createdAt).toLocaleString()}`,
+            tone: "blue",
+          }),
+        );
+
+        setCustomRecords(savedRecords);
+      } catch (error) {
+        if (!cancelled) {
+          notify(error instanceof Error ? error.message : "Could not load saved records.");
+        }
+      } finally {
+        if (!cancelled) setRecordsLoading(false);
+      }
+    }
+
+    void loadRecords();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const createRecord = async () => {
+    if (!module || !title.trim()) {
+      notify("Add a title before saving");
+      return;
+    }
+
+    setSavingRecord(true);
+
+    try {
+      const response = await fetch("/api/records", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          moduleKey: module.label,
+          title: title.trim(),
+          description: description.trim(),
+          ownerName: "Goksel Korkut",
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Could not save the record.");
+      }
+
+      const record = result.record;
+
+      const savedRecord: RecordItem = {
+        id: record.id,
+        title: record.title,
+        subtitle: `${record.moduleKey} · ${record.ownerName || "Unassigned"}`,
+        status: record.status === "DRAFT" ? "Draft" : record.status,
+        meta: record.description || `Created ${new Date(record.createdAt).toLocaleString()}`,
+        tone: "blue",
+      };
+
+      setCustomRecords(records => [
+        savedRecord,
+        ...records.filter(existing => existing.id !== savedRecord.id),
+      ]);
+
+      setTitle("");
+      setDescription("");
+      setForm(false);
+      notify("Record saved to the database");
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Could not save the record.");
+    } finally {
+      setSavingRecord(false);
+    }
+  };
+  return <div className="app-shell"><aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobile ? 'sidebar-open' : ''}`}><div className="brand-row"><img className="brand-logo" src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/frontera%20logo-M14hZ0xwC4tq7uSd7xRaVHAN1caMEn.png" alt="Frontera Verde Nigeria" /><button className="icon-button sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}><Menu /></button><button className="icon-button mobile-close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div><nav className="nav-list" aria-label="Main navigation"><div className="nav-group workspace-group"><button type="button" className={`nav-group-head ${active === 'Home' || active === 'My Work' ? 'active' : ''}`} onClick={() => go('Home', 'Company Overview')} aria-label="Workspace"><LayoutDashboard /><span>Workspace</span></button></div><p className="nav-label nav-label-spaced">Modules</p>{modules.map(m => <div className="nav-group" key={m.label}><button type="button" className={`nav-group-head ${active === m.label ? 'active' : ''}`} onClick={() => { setExpanded(x => x.includes(m.label) ? x.filter(label => label !== m.label) : [...x, m.label]); if (active !== m.label) go(m.label, 'Dashboard') }}><m.icon /><span>{m.label}</span>{expanded.includes(m.label) ? <ChevronDown /> : <ChevronRight />}</button>{expanded.includes(m.label) && <div className="nav-children">{m.children.map(c => <button type="button" key={c} className={active === m.label && child === c ? 'current' : ''} onClick={event => { event.stopPropagation(); go(m.label, c) }}>{c}</button>)}</div>}</div>)}</nav><div className="sidebar-bottom"><NavButton icon={Settings2} label="System administration" active={false} onClick={() => notify('System administration is ready for administrator setup')} /><div className="profile-row"><span className="profile-avatar">GK</span><span><strong>Goksel Korkut</strong><small>COO / CFO</small></span></div></div></aside><main className="main-content"><header className="topbar"><button className="icon-button menu-trigger" onClick={() => setMobile(true)} aria-label="Open navigation"><Menu /></button><div className="breadcrumbs">Frontera Verde <ChevronRight /> {active === 'Home' ? 'Company Overview' : `${active} / ${child}`}</div><div className="topbar-actions"><label className="search-box"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search records" aria-label="Search records" /><kbd>/</kbd></label><button className="icon-button" onClick={() => notify('You have 5 items awaiting your attention')} aria-label="Notifications"><Bell /><span className="notification-dot" aria-hidden="true" /></button></div></header>{active === 'Home' ? <Home go={go} notify={notify} /> : <Workspace module={module ?? modules[0]} child={child} items={shown} statuses={statuses} filter={filter} setFilter={setFilter} form={form} setForm={setForm} selected={selected} setSelected={setSelected} title={title} setTitle={setTitle} description={description} setDescription={setDescription} createRecord={createRecord} notify={notify} />}{notice && <div className="toast" role="status"><Check /> {notice}</div>}</main></div>
 }
 
 function Home({ go, notify }: { go: (s: string, p?: string) => void; notify: (s: string) => void }) { return <div className="page-content"><section className="welcome-row"><div><p className="eyebrow">Tuesday, 21 October 2026</p><h1>Good morning, Goksel</h1><p className="subheading">Your cross-company operating view.</p></div><button className="primary-button" onClick={() => notify('Choose a module below to create a workflow')}><Plus /> Quick create</button></section><section className="metric-grid">{[['My open tasks', '8', 'My Work'], ['Awaiting my action', '5', 'My Work'], ['Active projects', '6', 'Projects & Construction'], ['Open incidents', '2', 'HSE & Incidents']].map(([label, value, destination], i) => <button className="metric-card" key={label} onClick={() => go(destination)}><span className={`metric-icon tone-${i}`}><ClipboardCheck /></span><span><small>{label}</small><strong>{value}</strong><em>Open records</em></span><ArrowUpRight /></button>)}</section><div className="dashboard-grid"><section className="panel"><PanelHeader title="My work queue" action="View all work" onClick={() => go('My Work')} />{['Review purchase request PR-0248', 'Accept site diary · Lekki Residence', 'Confirm vehicle maintenance', 'Close corrective action HSE-011'].map((task, i) => <button className="task-row" key={task} onClick={() => notify(`${task} opened`)}><span className="task-icon"><ClipboardCheck /></span><span><strong>{task}</strong><small>{i === 0 ? 'Procurement · Due today' : 'Operations · Due this week'}</small></span><ArrowUpRight /></button>)}</section><section className="panel"><PanelHeader title="Module shortcuts" action="Open procurement" onClick={() => go('Procurement')} />{modules.slice(0, 4).map(m => <button className="shortcut-row" key={m.label} onClick={() => go(m.label)}><m.icon /><span><strong>{m.label}</strong><small>{m.kpis[0][1]} {m.kpis[0][0].toLowerCase()}</small></span><ArrowUpRight /></button>)}</section></div></div> }
 
 function MyWork({ notify }: { notify: (s: string) => void }) { const tasks = [{ title: 'Review purchase request PR-0248', detail: 'Procurement · Due today', status: 'Due today' }, { title: 'Accept site diary · Lekki Residence', detail: 'Projects · Due this week', status: 'In progress' }, { title: 'Confirm vehicle maintenance', detail: 'Logistics & Assets · Due 23 Oct', status: 'Due soon' }]; return <div className="page-content personal-work"><section className="welcome-row"><div><p className="eyebrow">Personal workspace</p><h1>My Work</h1><p className="subheading">Your tasks, notes and notifications in one place.</p></div><button className="primary-button" onClick={() => notify('Personal task capture opened')}><Plus /> Add personal task</button></section><div className="dashboard-grid"><section className="panel"><PanelHeader title="Tasks I am undertaking" action="Add task" onClick={() => notify('Personal task capture opened')} />{tasks.map(task => <button className="task-row" key={task.title} onClick={() => notify(`${task.title} opened`)}><span className="task-icon"><ClipboardCheck /></span><span><strong>{task.title}</strong><small>{task.detail}</small></span><Badge tone={task.status === 'Due today' ? 'orange' : 'blue'}>{task.status}</Badge></button>)}</section><section className="panel"><PanelHeader title="Notes" action="New note" onClick={() => notify('Note editor opened')} /><div className="note-card"><strong>Presentation follow-up</strong><p>Confirm the vehicle compliance documents and review open HSE actions before Friday.</p><small>Updated today</small></div><div className="note-card"><strong>Site visit preparation</strong><p>Bring the latest inspection checklist and materials request summary.</p><small>Updated yesterday</small></div></section></div><section className="panel notifications-panel"><PanelHeader title="Notifications" action="Mark all read" onClick={() => notify('Notifications marked as read')} /><button className="notification-row" onClick={() => notify('Notification opened')}><Bell /><span><strong>2 items need your attention</strong><small>PR-0248 awaits approval and HSE-011 is due soon.</small></span><ArrowUpRight /></button></section></div> }
 
-const pageRecords: Record<string, [string, string, string, string, Tone][]> = { 'Purchase Requests': [['PR-0248 · Site materials', 'Lekki Residence · ₦4.8m', 'Awaiting approval', 'Requested by A. Bello', 'orange'], ['PR-0247 · Safety equipment', 'Head office · ₦820k', 'In review', 'Procurement desk', 'blue']], 'Vendor Register': [['Dangote Cement', 'Approved supplier · Materials', 'Active', 'Last verified 14 Oct 2026', 'green'], ['Julius Berger Nigeria', 'Prequalified · Civil works', 'Review due', 'Documents expire 30 Nov 2026', 'orange']], 'Employee Directory': [['Goksel Korkut', 'Operations Director · Lagos', 'Active', 'Last seen today', 'green'], ['Amina Bello', 'Procurement Officer · Lagos', 'Active', 'Leave balance 12 days', 'blue']], 'Drugs and Infirmary': [['First aid cabinet · Site A', '24 items tracked', 'Stock check due', 'Nurse station', 'orange'], ['Infirmary visits · October', '18 visits logged', 'Open', '2 follow-ups required', 'blue']], 'Tasks I am undertaking': [['Review PR-0248', 'Procurement · Due today', 'Due today', 'Needs your approval', 'orange'], ['Confirm vehicle maintenance', 'Logistics · Due 23 Oct', 'In progress', 'Assigned to you', 'blue']], 'Notes': [['Presentation follow-up', 'Personal note', 'Open', 'Updated today', 'purple']], 'Notifications': [['PR-0248 awaits approval', 'Procurement', 'Unread', 'Received 12 minutes ago', 'orange']] }
+const pageRecords: Record<string, [string, string, string, string, string][]> = { 'Purchase Requests': [['PR-0248 · Site materials', 'Lekki Residence · ₦4.8m', 'Awaiting approval', 'Requested by A. Bello', 'orange'], ['PR-0247 · Safety equipment', 'Head office · ₦820k', 'In review', 'Procurement desk', 'blue']], 'Vendor Register': [['Dangote Cement', 'Approved supplier · Materials', 'Active', 'Last verified 14 Oct 2026', 'green'], ['Julius Berger Nigeria', 'Prequalified · Civil works', 'Review due', 'Documents expire 30 Nov 2026', 'orange']], 'Employee Directory': [['Goksel Korkut', 'Operations Director · Lagos', 'Active', 'Last seen today', 'green'], ['Amina Bello', 'Procurement Officer · Lagos', 'Active', 'Leave balance 12 days', 'blue']], 'Drugs and Infirmary': [['First aid cabinet · Site A', '24 items tracked', 'Stock check due', 'Nurse station', 'orange'], ['Infirmary visits · October', '18 visits logged', 'Open', '2 follow-ups required', 'blue']], 'Tasks I am undertaking': [['Review PR-0248', 'Procurement · Due today', 'Due today', 'Needs your approval', 'orange'], ['Confirm vehicle maintenance', 'Logistics · Due 23 Oct', 'In progress', 'Assigned to you', 'blue']], 'Notes': [['Presentation follow-up', 'Personal note', 'Open', 'Updated today', 'purple']], 'Notifications': [['PR-0248 awaits approval', 'Procurement', 'Unread', 'Received 12 minutes ago', 'orange']] }
 function childRecords(module: Module, child: string, items: RecordItem[]) { if (child === 'Dashboard') return items; const rows = pageRecords[child] ?? [[`${child} workspace`, `${module.label} · ${child}`, 'Open', 'Ready for your next action', 'blue']]; return rows.map(([title, subtitle, status, meta, tone], index) => ({ id: `${module.label}-${child}-${index}`, title, subtitle, status, meta, tone })); }
 
 function pagePurpose(child: string) { const purposes: Record<string, string> = { 'Purchase Requests': 'Review, approve and track material requests from one queue.', 'Vendor Register': 'Keep supplier qualification, documents and status decisions current.', 'Employee Directory': 'Find people, roles and availability across the organisation.', 'Drugs and Infirmary': 'Track first-aid stock, infirmary visits and follow-up actions.', 'Tasks I am undertaking': 'Focus on work assigned to you and what needs action next.', Notes: 'Capture personal context and decisions without losing the thread.', Notifications: 'See alerts that require your attention and close them quickly.' }; return purposes[child] ?? `Work efficiently in the ${child.toLowerCase()} workspace.` }

@@ -1,0 +1,45 @@
+// Initial operational database models for Frontera Verde.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model OperationalRecord {
+  id          String   @id @default(uuid()) @db.Uuid
+  moduleKey   String   @db.VarChar(80)
+  title       String   @db.VarChar(200)
+  description String?  @db.Text
+  status      String   @default("DRAFT") @db.VarChar(40)
+  ownerName   String?  @db.VarChar(160)
+
+  // These remain nullable until authentication is implemented.
+  createdByUserId String? @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([moduleKey, status])
+  @@index([createdAt])
+  @@index([createdByUserId])
+}
+
+model AuditEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  entityType  String   @db.VarChar(80)
+  entityId    String   @db.Uuid
+  action      String   @db.VarChar(80)
+  actorUserId String?  @db.Uuid
+  actorLabel  String?  @db.VarChar(160)
+  summary     String?  @db.Text
+  changes     Json?
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([createdAt])
+}
