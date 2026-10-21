@@ -61,7 +61,7 @@ button { cursor: pointer; }
 .profile-avatar { width: 32px; height: 32px; color: var(--blue); background: white; font-size: 11px; }
 
 .main-content { min-width: 0; flex: 1; }
-.topbar { height: 72px; display: flex; align-items: center; gap: 18px; padding: 0 34px; border-bottom: 1px solid var(--line); background: rgb(255 255 255 / 88%); }
+.topbar { position: sticky; top: 0; z-index: 10; height: 72px; display: flex; align-items: center; gap: 18px; padding: 0 34px; border-bottom: 1px solid var(--line); background: rgb(255 255 255 / 96%); backdrop-filter: blur(12px); }
 .menu-trigger, .mobile-close { display: none; }
 .icon-button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 9px; color: var(--foreground); background: var(--panel); }
 .icon-button:hover { border-color: var(--blue); color: var(--blue); }
@@ -71,8 +71,11 @@ button { cursor: pointer; }
 .search-box svg { width: 16px; color: var(--muted); }
 .search-box input { min-width: 0; flex: 1; border: 0; outline: 0; color: var(--foreground); background: transparent; font-size: 13px; }
 .search-box kbd { color: var(--muted); font-size: 11px; }
-.notification-button { position: relative; }
-.notification-dot { position: absolute; top: 7px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: #d76036; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.notification-button { position: relative; border-color: var(--line); background: var(--panel); }
+.notification-button:hover { color: var(--blue); border-color: var(--blue); background: var(--blue-soft); }
+.notification-button svg { width: 17px; height: 17px; }
+.notification-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border: 2px solid var(--panel); border-radius: 50%; background: #d76036; }
 
 .page-content, .module-page { max-width: 1400px; margin: 0 auto; padding: 40px 42px 60px; }
 .welcome-row, .module-hero, .detail-head, .workflow-head, .panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
