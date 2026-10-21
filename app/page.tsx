@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, Bell, Box, BriefcaseBusiness, Check, ChevronDown, ChevronRight, ClipboardCheck, Download, FileText, FolderKanban, Grid2X2, LayoutDashboard, Menu, Plus, Search, Settings2, ShieldCheck, Truck, Upload, Users, X, type LucideIcon } from 'lucide-react'
 
 type RecordItem = { id: string; title: string; subtitle: string; status: string; meta: string; tone: string }
@@ -21,15 +21,6 @@ const modules: Module[] = [
 export default function Page() {
   const [active, setActive] = useState('Home'); const [child, setChild] = useState('Company Overview'); const [expanded, setExpanded] = useState<string[]>(modules.map(m => m.label)); const [collapsed, setCollapsed] = useState(false); const [mobile, setMobile] = useState(false); const [query, setQuery] = useState(''); const [filter, setFilter] = useState('All'); const [form, setForm] = useState(false); const [selected, setSelected] = useState<RecordItem | null>(null); const [notice, setNotice] = useState(''); const [customRecords, setCustomRecords] = useState<RecordItem[]>([]); const [title, setTitle] = useState(''); const [description, setDescription] = useState(''); const [assetDocuments, setAssetDocuments] = useState<AssetDocument[]>([{ id: 'doc-001', name: 'Vehicle registration and roadworthiness', category: 'Statutory permit', expiry: '23 Oct 2026', status: 'Missing' }, { id: 'doc-002', name: 'Third-party motor insurance', category: 'Insurance', expiry: '31 Dec 2026', status: 'Missing' }, { id: 'doc-003', name: 'LASG vehicle licence', category: 'State permit', expiry: '15 Jan 2027', status: 'Missing' }, { id: 'doc-004', name: 'Vehicle inspection certificate', category: 'Inspection', expiry: '23 Oct 2026', status: 'Missing' }]); const [uploading, setUploading] = useState(false)
   const notify = (_message: string) => {}
-  useEffect(() => {
-    if (!('serviceWorker' in navigator)) return
-    const isPreviewHost = window.location.hostname.endsWith('.v0.build') || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    if (process.env.NODE_ENV !== 'production' || isPreviewHost) {
-      navigator.serviceWorker.getRegistrations().then(registrations => registrations.forEach(registration => registration.unregister()))
-      return
-    }
-    navigator.serviceWorker.register('/sw.js').catch(() => undefined)
-  }, [])
   const module = modules.find(m => m.label === active); const items = [...(module?.records ?? []), ...customRecords.filter(r => r.subtitle.startsWith(active))]; const statuses = ['All', ...new Set(items.map(i => i.status))]; const shown = useMemo(() => items.filter(i => (filter === 'All' || i.status === filter) && (!query || `${i.title} ${i.subtitle} ${i.meta}`.toLowerCase().includes(query.toLowerCase()))), [items, filter, query])
   const go = (label: string, page = 'Dashboard') => { setActive(label); setChild(page); setSelected(null); setFilter('All'); setQuery(''); setForm(false); setMobile(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   const createRecord = () => { if (!module || !title.trim()) { notify('Add a title before saving'); return }; setCustomRecords(records => [...records, { id: `${module.label.slice(0, 3).toUpperCase()}-${Date.now()}`, title: title.trim(), subtitle: `${module.label} · Goksel Korkut`, status: 'Draft', meta: description.trim() || 'Created just now', tone: 'blue' }]); setTitle(''); setDescription(''); setForm(false); notify('Record created and added to this workspace') }
