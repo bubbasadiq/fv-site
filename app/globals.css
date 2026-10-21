@@ -29,7 +29,18 @@ button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 
 .app-shell { display: flex; min-height: 100vh; }
-.sidebar { width: 286px; flex: 0 0 286px; min-height: 100vh; padding: 24px 16px 18px; display: flex; flex-direction: column; color: var(--sidebar-ink); background: var(--sidebar); box-shadow: 8px 0 28px rgb(0 31 158 / 14%); }
+.sidebar { width: 286px; flex: 0 0 286px; min-height: 100vh; padding: 24px 16px 18px; display: flex; flex-direction: column; color: var(--sidebar-ink); background: var(--sidebar); box-shadow: 8px 0 28px rgb(0 31 158 / 14%); transition: width .2s ease, flex-basis .2s ease, padding .2s ease; }
+  .sidebar-toggle { display: grid; margin-left: auto; color: var(--sidebar-muted); }
+  .sidebar-toggle:hover { color: white; background: rgb(255 255 255 / 14%); }
+  .sidebar-collapsed { width: 76px; flex-basis: 76px; padding-right: 10px; padding-left: 10px; }
+  .sidebar-collapsed .brand-row { justify-content: center; padding-right: 0; padding-left: 0; }
+  .sidebar-collapsed .brand-logo { display: none; }
+  .sidebar-collapsed .sidebar-toggle { margin-left: 0; }
+  .sidebar-collapsed .nav-label, .sidebar-collapsed .nav-children, .sidebar-collapsed .nav-item span, .sidebar-collapsed .nav-group-head span, .sidebar-collapsed .nav-group-head svg:last-child, .sidebar-collapsed .profile-row > span:nth-child(2) { display: none; }
+  .sidebar-collapsed .nav-item, .sidebar-collapsed .nav-group-head { justify-content: center; padding-right: 11px; padding-left: 11px; }
+  .sidebar-collapsed .nav-item svg, .sidebar-collapsed .nav-group-head > svg:first-child { width: 18px; height: 18px; }
+  .sidebar-collapsed .profile-row { justify-content: center; padding-right: 0; padding-left: 0; }
+  .sidebar-collapsed .sidebar-bottom .nav-item { margin-bottom: 0; }
 .brand-row { display: flex; align-items: center; min-height: 72px; padding: 0 10px 20px; }
 .brand-logo { display: block; width: 210px; max-width: 100%; height: auto; padding: 8px 10px; border-radius: 10px; background: #ffffff; object-fit: contain; }
 .brand-row .mobile-close { display: none; }
