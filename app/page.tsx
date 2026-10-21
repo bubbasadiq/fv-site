@@ -23,7 +23,8 @@ export default function Page() {
   const notify = (_message: string) => {}
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return
-    if (process.env.NODE_ENV !== 'production') {
+    const isPreviewHost = window.location.hostname.endsWith('.v0.build') || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    if (process.env.NODE_ENV !== 'production' || isPreviewHost) {
       navigator.serviceWorker.getRegistrations().then(registrations => registrations.forEach(registration => registration.unregister()))
       return
     }
