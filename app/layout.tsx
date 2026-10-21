@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: 'Frontera Verde | Company Operations',
   description: 'The operating workspace for Frontera Verde Nigeria.',
   generator: 'v0.app',
+  manifest: '/manifest.webmanifest',
   icons: {
     icon: [
       {
