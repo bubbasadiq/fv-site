@@ -75,9 +75,11 @@ button { cursor: pointer; }
 .main-content { min-width: 0; flex: 1; }
 .topbar { position: sticky; top: 0; z-index: 10; height: 72px; display: flex; align-items: center; gap: 18px; padding: 0 34px; border-bottom: 1px solid var(--line); background: rgb(255 255 255 / 96%); backdrop-filter: blur(12px); }
 .menu-trigger, .mobile-close { display: none; }
-.icon-button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 9px; color: var(--foreground); background: var(--panel); }
-.icon-button:hover { border-color: var(--blue); color: var(--blue); }
-.icon-button svg { width: 17px; height: 17px; }
+  .icon-button { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 1px solid var(--line); border-radius: 9px; color: var(--foreground); background: var(--panel); }
+  .icon-button:hover { border-color: var(--blue); color: var(--blue); }
+  .icon-button svg { width: 17px; height: 17px; }
+  .sidebar-toggle { border: 0; border-radius: 0; background: transparent; color: var(--sidebar-ink); }
+  .sidebar-toggle:hover { border: 0; background: transparent; color: var(--sidebar-ink); }
 .header-context { display: flex; align-items: center; min-width: 0; gap: 16px; }
 .header-brand { display: inline-flex; align-items: center; gap: 9px; padding: 0; border: 0; color: var(--foreground); background: transparent; text-align: left; }
 .header-brand:hover strong { color: var(--blue); }
