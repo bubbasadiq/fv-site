@@ -31,7 +31,8 @@ button { cursor: pointer; }
 .app-shell { display: flex; min-height: 100vh; }
 .sidebar { width: 286px; flex: 0 0 286px; min-height: 100vh; padding: 24px 16px 18px; display: flex; flex-direction: column; color: var(--sidebar-ink); background: var(--sidebar); box-shadow: 8px 0 28px rgb(0 31 158 / 14%); }
 .brand-row { display: flex; align-items: center; min-height: 72px; padding: 0 10px 20px; }
-.brand-logo { display: block; width: 176px; height: auto; }
+.brand-logo { display: block; width: 210px; max-width: 100%; height: auto; padding: 8px 10px; border-radius: 10px; background: #ffffff; object-fit: contain; }
+.mobile-close { display: none !important; }
 .workspace-switcher { display: flex; align-items: center; gap: 10px; margin: 0 0 22px; padding: 11px; border: 1px solid rgb(255 255 255 / 18%); border-radius: 11px; background: rgb(255 255 255 / 10%); }
 .workspace-switcher > span:nth-child(2) { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
 .workspace-switcher small, .profile-row small { color: var(--sidebar-muted); font-size: 11px; }
