@@ -63,8 +63,7 @@ export default function Page() {
     <div className="app-shell">
       <aside className={`sidebar ${mobileNav ? 'sidebar-open' : ''}`}>
         <div className="brand-row">
-          <div className="brand-mark"><span>FV</span></div>
-          <div className="brand-copy"><strong>Frontera Verde</strong><span>Nigeria operations</span></div>
+          <img className="brand-logo" src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/frontera%20logo-M14hZ0xwC4tq7uSd7xRaVHAN1caMEn.png" alt="Frontera Verde" />
           <button className="icon-button mobile-close" onClick={() => setMobileNav(false)} aria-label="Close navigation"><X /></button>
         </div>
 
