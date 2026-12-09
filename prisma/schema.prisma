@@ -21,6 +21,7 @@ model Department {
   purchaseOrders   PurchaseOrder[]
   workflows       DepartmentWorkflow[]
   vehicleDocuments VehicleDocument[]
+  registerEntries  RegisterEntry[]
   createdAt        DateTime            @default(now()) @db.Timestamptz(6)
   updatedAt        DateTime            @updatedAt @db.Timestamptz(6)
 }
@@ -436,6 +437,8 @@ model User {
   createdWorkflows  DepartmentWorkflow[] @relation("DepartmentWorkflowCreator")
   auditEvents      AuditEvent[]        @relation("AuditEventActor")
   vehicleDocuments VehicleDocument[]   @relation("VehicleDocumentUploader")
+  createdRegisterEntries RegisterEntry[] @relation("RegisterEntryCreator")
+  registerAttachments RegisterAttachment[] @relation("RegisterAttachmentUploader")
 
   @@unique([email])
   @@map("user")
@@ -558,5 +561,44 @@ model VehicleDocument {
   @@index([departmentId, vehicleRef])
   @@index([vehicleRef])
   @@index([expiryDate])
+  @@index([uploadedByUserId])
+}
+
+// Config-driven registers. Field rules, statuses and permissions for each
+// registerKey live in lib/registers/definitions.ts.
+model RegisterEntry {
+  id              String               @id @default(uuid()) @db.Uuid
+  registerKey     String               @db.VarChar(60)
+  reference       String               @db.VarChar(40)
+  title           String               @db.VarChar(200)
+  status          String               @db.VarChar(40)
+  data            Json
+  version         Int                  @default(1)
+  departmentId    String               @db.Uuid
+  department      Department           @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  createdByUserId String?
+  createdBy       User?                @relation("RegisterEntryCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime             @updatedAt @db.Timestamptz(6)
+  attachments     RegisterAttachment[]
+
+  @@unique([registerKey, reference])
+  @@index([registerKey, departmentId, status, createdAt])
+  @@index([createdByUserId])
+}
+
+model RegisterAttachment {
+  id               String        @id @default(uuid()) @db.Uuid
+  entryId          String        @db.Uuid
+  entry            RegisterEntry @relation(fields: [entryId], references: [id], onDelete: Restrict)
+  originalFilename String        @db.VarChar(255)
+  storageKey       String        @unique @db.VarChar(80)
+  contentType      String        @db.VarChar(100)
+  sizeBytes        Int
+  uploadedByUserId String?
+  uploadedBy       User?         @relation("RegisterAttachmentUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  createdAt        DateTime      @default(now()) @db.Timestamptz(6)
+
+  @@index([entryId, createdAt])
   @@index([uploadedByUserId])
 }

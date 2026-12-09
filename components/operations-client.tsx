@@ -10,6 +10,8 @@ import WorkflowWorkspace from "@/components/workspaces/workflow-workspace";
 import BusinessLeadsWorkspace from "@/components/workspaces/business-leads-workspace";
 import SuppliersWorkspace from "@/components/workspaces/suppliers-workspace";
 import PurchaseOrdersWorkspace from "@/components/workspaces/purchase-orders-workspace";
+import RegisterWorkspace from "@/components/workspaces/register-workspace";
+import { registerForPage } from "@/lib/registers/definitions";
 import type { WorkflowModule } from "@/lib/validation/workflows";
 import type { ProjectWorkItemType } from "@/lib/validation/project-work";
 
@@ -441,6 +443,17 @@ function Workspace({
   const workflowModule = workflowModuleForPage(module.label, child);
   if (workflowModule) {
     return <WorkflowWorkspace module={workflowModule} page={child} />;
+  }
+  const register = registerForPage(module.label, child);
+  if (register) {
+    return (
+      <>
+        <RegisterWorkspace key={register.key} registerKey={register.key} />
+        {register.key === "logistics.vehicles" && (
+          <div className="module-page"><AssetDocuments /></div>
+        )}
+      </>
+    );
   }
 
   return (
