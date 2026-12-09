@@ -1,0 +1,1 @@
+ALTER TABLE "GoodsReceipt" ADD COLUMN "reversedAt" TIMESTAMPTZ(6);

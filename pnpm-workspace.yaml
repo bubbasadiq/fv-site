@@ -7,3 +7,6 @@ minimumReleaseAgeExclude:
 allowBuilds:
   '@prisma/engines': true
   prisma: true
+
+overrides:
+  mysql2: 3.23.1

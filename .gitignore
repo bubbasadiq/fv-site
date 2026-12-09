@@ -13,6 +13,10 @@ __v0_jsx-dev-runtime.ts
 # Common ignores
 node_modules
 .next/
+.next*/
+*.tsbuildinfo
+*.before-*
+backup*.md
 .DS_Store
 /app/generated/prisma
 
@@ -20,3 +24,15 @@ node_modules
 .env
 .env.*
 !.env.example
+fv-test-accounts.local.txt
+prisma/fv-test-accounts.local.json
+prisma/department-memberships.local.json
+prisma/rbac-test-results.local.json
+prisma/rbac-records-read-results.local.json
+prisma/rbac-write-boundaries-results.local.json
+prisma/rbac-download-boundaries-results.local.json
+
+# Local test artifacts and credentials
+*.local.json
+*.local.txt
+.fv-test-write-probe.tmp
