@@ -179,3 +179,19 @@ button.profile-row:hover { background: rgb(255 255 255 / 8%); }
   .admin-actions { justify-content: flex-start; }
   .check-grid { grid-template-columns: 1fr 1fr; }
 }
+
+/* Inventory */
+.inv-row { grid-template-columns: 1.6fr 1fr 1fr .9fr 1.2fr; }
+.inv-button { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.inv-button:hover { background: var(--background); }
+.inv-low { box-shadow: inset 3px 0 0 var(--orange); }
+.inv-low small { color: var(--orange); }
+.inv-breakdown { padding: 8px 18px 12px 30px; border-bottom: 1px solid var(--line); background: var(--background); font-size: 12px; }
+.inv-breakdown p { margin: 4px 0; }
+.inv-lines { display: flex; flex-direction: column; gap: 8px; }
+.inv-line { display: grid; grid-template-columns: minmax(0, 3fr) 110px auto auto; gap: 8px; align-items: center; }
+.inv-line small { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.inv-lines > .secondary-button { align-self: flex-start; }
+.inv-count { width: 110px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; }
+.inv-variance { color: var(--orange); font-weight: 700; }
+@media (max-width: 760px) { .inv-line { grid-template-columns: 1fr 90px; } }

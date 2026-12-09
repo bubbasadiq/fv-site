@@ -34,6 +34,10 @@ const permissions = [
   ["reports.read", "View permitted reports"],
   ["documents.read", "View controlled documents, files and forms in assigned departments"],
   ["documents.manage", "Manage controlled documents, files and forms in assigned departments"],
+  ["inventory.read", "View stock, items and movements in assigned departments"],
+  ["inventory.manage", "Manage items and stores, and record receipts, issues, transfers and counts"],
+  ["inventory.request", "Raise material requests in assigned departments"],
+  ["inventory.approve", "Approve material requests and post stock count adjustments"],
   ["business.leads.read", "View business leads in assigned departments"],
   ["business.leads.manage", "Create and update business leads in assigned departments"],
   ["projects.read", "View assigned projects"],
@@ -79,7 +83,8 @@ const rolePermissions = {
     "procurement.approve",
     "logistics.documents.read", "logistics.documents.read.all",
     "logistics.documents.manage",
-    "documents.read", "documents.manage", "logistics.records.read", "hr.records.read"
+    "documents.read", "documents.manage", "logistics.records.read", "hr.records.read",
+    "inventory.read", "inventory.approve"
   ],
   CFO: [
     "records.read", "records.review", "reports.read",
@@ -94,20 +99,23 @@ const rolePermissions = {
     "business.leads.read", "business.leads.manage",
     "projects.read", "projects.manage", "procurement.read",
     "logistics.documents.read", "logistics.documents.manage",
-    "documents.read", "documents.manage", "logistics.records.read"
+    "documents.read", "documents.manage", "logistics.records.read",
+    "inventory.read", "inventory.request", "inventory.approve"
   ],
   PROJECT_MANAGER: [
     "records.read", "records.create", "records.update",
     "records.submit", "projects.read", "projects.manage",
     "procurement.read", "logistics.documents.read",
-    "documents.read"
+    "documents.read",
+    "inventory.read", "inventory.request", "inventory.approve"
   ],
   FINANCE_LEAD: [
     "records.read", "records.create", "records.update",
     "records.submit", "finance.records.read",
     "finance.records.create", "finance.records.update",
     "finance.reconcile", "finance.payment.prepare",
-    "documents.read"
+    "documents.read",
+    "inventory.read"
   ],
   FINANCE_ASSISTANT: [
     "records.read", "records.create", "records.update",
@@ -123,24 +131,28 @@ const rolePermissions = {
   PROCUREMENT_OFFICER: [
     "records.read", "records.create", "records.update",
     "procurement.read", "procurement.manage",
-    "documents.read"
+    "documents.read",
+    "inventory.read"
   ],
   HSE_OFFICER: [
     "records.read", "records.create", "records.update",
     "hse.records.manage",
-    "documents.read"
+    "documents.read",
+    "inventory.read", "inventory.request"
   ],
   LOGISTICS_STOREKEEPER: [
     "records.read", "records.create", "records.update",
     "logistics.records.manage",
     "logistics.records.read",
     "logistics.documents.read", "logistics.documents.manage",
-    "documents.read"
+    "documents.read",
+    "inventory.read", "inventory.manage", "inventory.request"
   ],
   GENERAL_SITE_STAFF: [
     "records.read", "records.create", "records.submit",
     "projects.read",
-    "documents.read"
+    "documents.read",
+    "inventory.read", "inventory.request"
   ]
 };
 
