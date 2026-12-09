@@ -2,7 +2,7 @@
 
 ## Summary
 
-Every page in the navigation is now backed by PostgreSQL. All 10 module dashboards are live, and all 48 working pages save real records with permission checks, department scoping and an audit trail. The application builds, all 22 migrations apply to a fresh PostgreSQL 16 database, and every automated suite passes.
+Every page in the navigation is now backed by PostgreSQL. All 10 module dashboards are live, and all 48 working pages save real records with permission checks, department scoping and an audit trail. The application builds, all 23 migrations apply through Prisma's own migration engine with no drift from `schema.prisma` (`pnpm db:check`), and every automated suite passes. The app has no runtime dependency on any external service: no Vercel storage, analytics or fonts.
 
 The system is functionally complete for an internal go-live. It is not yet deployed. The production database, hosting, backups and staff accounts are outstanding. They are listed under "Before go-live" below.
 
@@ -44,11 +44,13 @@ All new API routes return 401 without a session. `tsc --noEmit` and `next build`
 
 ## Before go-live
 
+Follow docs/DEPLOYMENT.md. The app checks its configuration at startup and refuses to start, naming the variable, if something is wrong. `GET /api/health` reports database, migrations and storage.
+
 1. **Production database.** Provision PostgreSQL (for example Nobus managed PostgreSQL), apply every migration with `pnpm db:migrate`, then run `pnpm db:create-admin` and `pnpm db:seed-rbac`.
 2. **Existing `fv_operations` data.** It is 15 migrations behind. Take a coordinated backup of the database and the document folder under a write freeze before migrating it, or start the production database fresh.
-3. **Hosting.** Run the app behind HTTPS with a reverse proxy that caps request bodies at about 11 MB. Set `BETTER_AUTH_URL` to the public origin.
+3. **Hosting.** Run one app instance behind nginx with HTTPS, `client_max_body_size 11m`, and `X-Real-IP` set to the client address (sign-in is rate-limited per address). Set `BETTER_AUTH_URL` to the public origin.
 4. **Document storage.** `FV_DOCUMENT_STORAGE_PATH` must be a persistent, backed-up directory outside the web root.
-5. **Logo.** The sidebar logo is still loaded from Vercel Blob storage. Copy it into `public/` and update `components/operations-client.tsx`.
+5. **Logo.** The sidebar and sign-in page use a local Frontera Verde wordmark at `public/brand/logo.svg`, and the favicons are a matching FV mark. Replace these files with the official artwork when available, keeping the file names.
 6. **People.** Create departments and accounts from Administration and assign each person their roles and departments.
 7. **Backups.** Schedule database dumps and document-folder backups, and rehearse a restore.
 
@@ -57,4 +59,5 @@ All new API routes return 401 without a session. `tsc --noEmit` and `next build`
 - Unique register fields (staff ID, plate number and similar) are enforced in the application under a lock, not by a database constraint.
 - Register pages list the latest 500 records per register. Add paging if a register grows past that.
 - Notifications and email (including self-service password reset by email) are not implemented. Administrators reset passwords from Administration.
+- Sign-in throttling is held in the app's memory, so run a single app instance.
 - Stock receipts are recorded in Inventory and are not created automatically from procurement goods receipts.

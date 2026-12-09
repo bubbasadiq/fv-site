@@ -2,6 +2,7 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { hasDepartmentAccess } from "@/lib/department-access";
+import { sameOriginRequest } from "@/lib/storage/multipart";
 import {
   MAX_DOCUMENT_SIZE,
   removePrivateDocument,
@@ -30,17 +31,6 @@ function safeOriginalFilename(value: string): string {
   return cleaned || "document";
 }
 
-function sameOriginRequest(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  const expectedOrigin = process.env.BETTER_AUTH_URL;
-  if (!origin || !expectedOrigin) return false;
-
-  try {
-    return new URL(origin).origin === new URL(expectedOrigin).origin;
-  } catch {
-    return false;
-  }
-}
 
 export async function POST(request: Request) {
   const session = await auth.api.getSession({

@@ -160,11 +160,9 @@ ALTER TABLE "StockMovement" ADD CONSTRAINT "StockMovement_stockCountId_fkey" FOR
 ALTER TABLE "StockMovement" ADD CONSTRAINT "StockMovement_createdByUserId_fkey" FOREIGN KEY ("createdByUserId") REFERENCES "user"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- The ledger is append-only.
-CREATE FUNCTION "StockMovement_prevent_change"() RETURNS trigger AS $$
-BEGIN
-  RAISE EXCEPTION 'Stock movements are immutable; record a correcting movement instead.';
-END;
-$$ LANGUAGE plpgsql;
+-- The body avoids a literal semicolon (written as \073) so migration tools
+-- that split scripts on semicolons apply it as one statement.
+CREATE FUNCTION "StockMovement_prevent_change"() RETURNS trigger LANGUAGE plpgsql AS E'BEGIN RAISE EXCEPTION ''Stock movements are immutable, record a correcting movement instead.''\073 END';
 CREATE TRIGGER "StockMovement_immutable" BEFORE UPDATE OR DELETE ON "StockMovement"
   FOR EACH ROW EXECUTE FUNCTION "StockMovement_prevent_change"();
 

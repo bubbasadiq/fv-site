@@ -1,19 +1,19 @@
 import "server-only";
 
 import path from "node:path";
+import { allowedOrigins } from "@/lib/env";
 import { MAX_DOCUMENT_SIZE } from "./vehicle-documents";
 
 export const MAX_MULTIPART_SIZE = MAX_DOCUMENT_SIZE + 64 * 1024;
 
 type Result = { ok: true; formData: FormData } | { ok: false; status: number; error: string };
 
-/** Same-origin check against the canonical BETTER_AUTH_URL, for multipart writes. */
+/** Same-origin check against the configured app origins, for multipart writes. */
 export function sameOriginRequest(request: Request): boolean {
   const origin = request.headers.get("origin");
-  const expectedOrigin = process.env.BETTER_AUTH_URL;
-  if (!origin || !expectedOrigin) return false;
+  if (!origin) return false;
   try {
-    return new URL(origin).origin === new URL(expectedOrigin).origin;
+    return allowedOrigins().includes(new URL(origin).origin);
   } catch {
     return false;
   }
