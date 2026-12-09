@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { auth } from "../../../../../lib/auth";
-import { getScopedDepartmentIds } from "../../../../../lib/department-access";
-import { hasPermission } from "../../../../../lib/permissions";
+import { auth } from "@/lib/auth";
+import { getScopedDepartmentIds } from "@/lib/department-access";
+import { hasPermission } from "@/lib/permissions";
 import {
   readPrivateDocument,
-} from "../../../../../lib/vehicle-document-storage";
-import { prisma } from "../../../../../lib/prisma";
+} from "@/lib/storage/vehicle-documents";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

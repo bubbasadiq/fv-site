@@ -1,13 +1,21 @@
 {
-  "name": "my-project",
+  "name": "fv-site",
   "version": "0.1.0",
   "private": true,
   "packageManager": "pnpm@12.3.4",
   "scripts": {
     "dev": "next dev",
-    "typecheck": "tsc --noEmit",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:status": "prisma migrate status",
+    "db:migrate": "prisma migrate deploy",
+    "test:unauth": "node scripts/tests/test-unauthenticated-boundaries.cjs",
+    "test:records": "node scripts/tests/test-records-read.cjs",
+    "test:rbac": "node scripts/tests/test-rbac-api.cjs",
+    "test:integration": "node scripts/tests/test-department-isolation.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

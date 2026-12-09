@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { auth } from "../../../../lib/auth";
-import { getUserDepartments } from "../../../../lib/department-access";
-import { isLeadId } from "../../../../lib/business-lead-validation";
-import { hasPermission } from "../../../../lib/permissions";
-import { prisma } from "../../../../lib/prisma";
-import { parseSupplierUpdate } from "../../../../lib/supplier-validation";
+import { auth } from "@/lib/auth";
+import { getUserDepartments } from "@/lib/department-access";
+import { isLeadId } from "@/lib/validation/business-leads";
+import { hasPermission } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
+import { parseSupplierUpdate } from "@/lib/validation/suppliers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

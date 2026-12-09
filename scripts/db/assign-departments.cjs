@@ -4,7 +4,7 @@ const { randomUUID } = require("node:crypto");
 const { Client } = require("pg");
 require("dotenv/config");
 
-const manifestPath = path.join(__dirname, "department-memberships.local.json");
+const manifestPath = path.join(process.cwd(), "prisma", "department-memberships.local.json");
 
 function readMemberships() {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));

@@ -1,18 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { auth } from "../../../lib/auth";
+import { auth } from "@/lib/auth";
 import {
   getScopedDepartmentIds,
   hasDepartmentAccess,
   getUserDepartments,
-} from "../../../lib/department-access";
-import { hasPermission } from "../../../lib/permissions";
-import { prisma } from "../../../lib/prisma";
+} from "@/lib/department-access";
+import { hasPermission } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
 import {
   getWorkflowModule,
   parseWorkflowInput,
   WORKFLOW_MODULES,
-} from "../../../lib/workflow-validation";
+} from "@/lib/validation/workflows";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

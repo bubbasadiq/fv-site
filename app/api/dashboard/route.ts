@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { auth } from "../../../lib/auth";
-import { getScopedDepartmentIds } from "../../../lib/department-access";
-import { hasPermission } from "../../../lib/permissions";
-import { WORKFLOW_MODULES } from "../../../lib/workflow-validation";
-import { prisma } from "../../../lib/prisma";
+import { auth } from "@/lib/auth";
+import { getScopedDepartmentIds } from "@/lib/department-access";
+import { hasPermission } from "@/lib/permissions";
+import { WORKFLOW_MODULES } from "@/lib/validation/workflows";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

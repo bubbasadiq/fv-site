@@ -20,8 +20,8 @@ The local integration scripts accept `BASE_URL` so they can target the correct a
 
 ```powershell
 $env:BASE_URL = "http://127.0.0.1:3030"
-node .\prisma\test-unauthenticated-boundaries.cjs
-node .\prisma\test-records-read.cjs
+node .\scripts\tests\test-unauthenticated-boundaries.cjs
+node .\scripts\tests\test-records-read.cjs
 ```
 
 The role-matrix scripts pace logins to respect authentication throttling. Override `AUTH_TEST_LOGIN_DELAY_MS` only when the configured rate limits are known to allow a shorter interval. Do not run these login matrices concurrently.
@@ -32,7 +32,7 @@ The department and workflow integration suite additionally requires a fresh isol
 $env:TEST_DATABASE_URL = "postgresql://<test-user>@127.0.0.1:55432/fv_operations_test"
 $env:TEST_DOCUMENT_STORAGE_PATH = "C:\path\to\private\test-documents"
 $env:BASE_URL = "http://127.0.0.1:3030"
-node .\prisma\test-department-isolation.cjs
+node .\scripts\tests\test-department-isolation.cjs
 ```
 
 The script refuses a non-loopback or non-test database and requires a fresh database with no users, records, documents, projects, business leads, suppliers, purchase orders, audit events, or workflow rows. Apply all repository migrations to that isolated database before running the suite. Never point `TEST_DATABASE_URL` at the operational database.

@@ -1,5 +1,5 @@
-import { prisma } from "./prisma";
-import { hasPermission } from "./permissions";
+import { prisma } from "@/lib/prisma";
+import { hasPermission } from "@/lib/permissions";
 
 export type DepartmentOption = {
   id: string;

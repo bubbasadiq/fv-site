@@ -2,25 +2,14 @@ const fs = require("node:fs");
 
 const BASE_URL = process.env.BASE_URL || "http://localhost:3000";
 const LOGIN_DELAY_MS = Number(process.env.AUTH_TEST_LOGIN_DELAY_MS ?? 10500);
-const CREDENTIALS_PATH = ".\\fv-test-accounts.local.txt";
-const MANIFEST_PATH = ".\\prisma\\fv-test-accounts.local.json";
-const REPORT_PATH = ".\\prisma\\rbac-write-boundaries-results.local.json";
+const CREDENTIALS_PATH = require("node:path").join(process.cwd(), "fv-test-accounts.local.txt");
+const MANIFEST_PATH = require("node:path").join(process.cwd(), "prisma", "fv-test-accounts.local.json");
+const REPORT_PATH = require("node:path").join(process.cwd(), "prisma", "rbac-download-boundaries-results.local.json");
 
-const recordCreateAllowed = new Set([
-  "OPS_BD_LEAD",
-  "PROJECT_MANAGER",
-  "FINANCE_LEAD",
-  "FINANCE_ASSISTANT",
-  "HR_OFFICER",
-  "PROCUREMENT_OFFICER",
-  "HSE_OFFICER",
-  "LOGISTICS_STOREKEEPER",
-  "GENERAL_SITE_STAFF",
-]);
-
-const documentManageAllowed = new Set([
+const documentReadAllowed = new Set([
   "COO",
   "OPS_BD_LEAD",
+  "PROJECT_MANAGER",
   "LOGISTICS_STOREKEEPER",
 ]);
 
@@ -45,7 +34,6 @@ function readAccounts() {
   for (const block of content.split(/\r?\n\s*\r?\n/)) {
     const email = block.match(/^\s*Email\s*[:=]\s*(.+)\s*$/im)?.[1]?.trim().toLowerCase();
     const password = block.match(/^\s*Password\s*[:=]\s*(.+)\s*$/im)?.[1]?.trim();
-
     if (email && password) credentialsByEmail.set(email, { email, password });
   }
 
@@ -89,15 +77,16 @@ async function main() {
     }
 
     let loginStatus = 0;
-    let recordStatus = 0;
-    let uploadStatus = 0;
-    let recordPassed = false;
-    let uploadPassed = false;
+    let downloadStatus = 0;
+    let passed = false;
 
     try {
       const login = await fetch(`${BASE_URL}/api/auth/sign-in/email`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Origin: BASE_URL },
+        headers: {
+          "Content-Type": "application/json",
+          Origin: BASE_URL,
+        },
         body: JSON.stringify({
           email: account.email,
           password: account.password,
@@ -111,68 +100,43 @@ async function main() {
       await login.body?.cancel();
 
       if (login.ok && cookies) {
-        const recordResponse = await fetch(`${BASE_URL}/api/records`, {
-          method: "POST",
-          headers: {
-            Cookie: cookies,
-            "Content-Type": "application/json",
-            Origin: BASE_URL,
+        const response = await fetch(
+          `${BASE_URL}/api/vehicle-documents/not-a-uuid/download`,
+          {
+            method: "GET",
+            headers: { Cookie: cookies },
+            signal: AbortSignal.timeout(15000),
+            cache: "no-store",
           },
-          body: "{",
-          signal: AbortSignal.timeout(15000),
-          cache: "no-store",
-        });
+        );
 
-        recordStatus = recordResponse.status;
-        await recordResponse.body?.cancel();
+        downloadStatus = response.status;
+        await response.body?.cancel();
 
-        const expectedRecordStatus = recordCreateAllowed.has(account.role) ? 400 : 403;
-        recordPassed = recordStatus === expectedRecordStatus;
-
-        const uploadResponse = await fetch(`${BASE_URL}/api/upload`, {
-          method: "POST",
-          headers: {
-            Cookie: cookies,
-            Origin: BASE_URL,
-          },
-          body: "boundary-test-no-file",
-          signal: AbortSignal.timeout(15000),
-          cache: "no-store",
-        });
-
-        uploadStatus = uploadResponse.status;
-        await uploadResponse.body?.cancel();
-
-        const expectedUploadStatus = documentManageAllowed.has(account.role) ? 400 : 403;
-        uploadPassed = uploadStatus === expectedUploadStatus;
+        const expectedStatus = documentReadAllowed.has(account.role) ? 400 : 403;
+        passed = downloadStatus === expectedStatus;
       }
     } catch {
-      // Never print passwords, cookies, or response bodies.
+      // Do not print passwords, cookies, or response bodies.
     }
-
-    const passed = recordPassed && uploadPassed;
 
     results.push({
       role: account.role,
       loginStatus,
-      recordCreateBoundaryStatus: recordStatus,
-      recordCreateBoundaryPassed: recordPassed,
-      uploadBoundaryStatus: uploadStatus,
-      uploadBoundaryPassed: uploadPassed,
+      invalidUuidDownloadStatus: downloadStatus,
       passed,
     });
 
     console.log(
       `${passed ? "PASS" : "FAIL"} | ${account.role}` +
       ` | login=${loginStatus || "NO RESPONSE"}` +
-      ` | POST records=${recordStatus || "NOT TESTED"}` +
-      ` | POST upload=${uploadStatus || "NOT TESTED"}`
+      ` | invalid UUID download=${downloadStatus || "NOT TESTED"}`
     );
   }
 
   const report = {
     testedAt: new Date().toISOString(),
-    description: "Authorization boundaries tested using invalid request bodies; no valid record or document payload submitted.",
+    description: "Download permission boundary tested using an invalid UUID; no document was downloaded.",
     results,
     passed: results.filter(r => r.passed).length,
     failed: results.filter(r => !r.passed).length,
@@ -180,7 +144,7 @@ async function main() {
 
   fs.writeFileSync(REPORT_PATH, JSON.stringify(report, null, 2), "utf8");
 
-  console.log(`\nResults: ${report.passed}/13 roles passed both boundary tests.`);
+  console.log(`\nResults: ${report.passed}/13 roles passed.`);
   console.log("Status-only results saved locally.");
 
   if (report.failed > 0) process.exitCode = 1;

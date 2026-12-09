@@ -1,9 +1,9 @@
-﻿require("dotenv/config");
+require("dotenv/config");
 const { Client } = require("pg");
 const fs = require("node:fs");
 
-const manifestPath = ".\\prisma\\fv-test-accounts.local.json";
-const credentialsPath = ".\\fv-test-accounts.local.txt";
+const manifestPath = require("node:path").join(process.cwd(), "prisma", "fv-test-accounts.local.json");
+const credentialsPath = require("node:path").join(process.cwd(), "fv-test-accounts.local.txt");
 
 async function main() {
   if (!fs.existsSync(manifestPath) || !fs.existsSync(credentialsPath)) {

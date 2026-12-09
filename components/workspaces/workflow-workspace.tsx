@@ -9,7 +9,7 @@ import {
   type WorkflowModule,
   type WorkflowStatus,
   type WorkflowType,
-} from "../lib/workflow-validation";
+} from "@/lib/validation/workflows";
 
 type Department = { id: string; name: string };
 type Workflow = {

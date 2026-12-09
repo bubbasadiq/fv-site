@@ -2,8 +2,8 @@ const fs = require("node:fs");
 
 const BASE_URL = process.env.BASE_URL || "http://localhost:3000";
 const LOGIN_DELAY_MS = Number(process.env.AUTH_TEST_LOGIN_DELAY_MS ?? 10500);
-const CREDENTIALS_PATH = ".\\fv-test-accounts.local.txt";
-const REPORT_PATH = ".\\prisma\\rbac-test-results.local.json";
+const CREDENTIALS_PATH = require("node:path").join(process.cwd(), "fv-test-accounts.local.txt");
+const REPORT_PATH = require("node:path").join(process.cwd(), "prisma", "rbac-test-results.local.json");
 
 const expected = {
   SYSTEM_ADMIN: 403,
@@ -43,7 +43,7 @@ const roleAliases = {
 };
 
 function readCredentials() {
-  const manifestPath = ".\\prisma\\fv-test-accounts.local.json";
+  const manifestPath = require("node:path").join(process.cwd(), "prisma", "fv-test-accounts.local.json");
   const content = fs.readFileSync(CREDENTIALS_PATH, "utf8");
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const manifestAccounts = Array.isArray(manifest) ? manifest : manifest.accounts;

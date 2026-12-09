@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowUpRight, Plus, X } from "lucide-react";
-import { isLeadStatus, LEAD_TRANSITIONS, type LeadStatus } from "../lib/business-lead-validation";
+import { isLeadStatus, LEAD_TRANSITIONS, type LeadStatus } from "@/lib/validation/business-leads";
 
 type Department = { id: string; name: string };
 type Lead = {

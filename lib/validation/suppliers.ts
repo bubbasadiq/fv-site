@@ -1,4 +1,4 @@
-import { isLeadId } from "./business-lead-validation";
+import { isLeadId } from "@/lib/validation/business-leads";
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 type Fields = { name: string; contactName: string | null; contactEmail: string | null; contactPhone: string | null; notes: string | null };

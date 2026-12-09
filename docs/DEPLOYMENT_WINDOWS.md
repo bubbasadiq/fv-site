@@ -62,7 +62,7 @@ The department-scoping migration has been applied to the local `fv_operations` d
 Only after explicit approval of each exact account-to-department assignment, create `prisma\department-memberships.local.json` from those approved account emails and department codes, then run:
 
 ```powershell
-node .\prisma\assign-departments.cjs
+node .\scripts\db\assign-departments.cjs
 ```
 
 The local manifest is gitignored. The script adds only listed memberships and does not infer assignments or remove existing ones.

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { auth } from "../../../lib/auth";
-import { getUserDepartments, hasDepartmentAccess } from "../../../lib/department-access";
-import { hasPermission } from "../../../lib/permissions";
-import { prisma } from "../../../lib/prisma";
-import { parseSupplierCreate } from "../../../lib/supplier-validation";
+import { auth } from "@/lib/auth";
+import { getUserDepartments, hasDepartmentAccess } from "@/lib/department-access";
+import { hasPermission } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
+import { parseSupplierCreate } from "@/lib/validation/suppliers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

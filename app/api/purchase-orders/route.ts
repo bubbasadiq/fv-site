@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { auth } from "../../../lib/auth";
-import { getUserDepartments, hasDepartmentAccess } from "../../../lib/department-access";
-import { hasPermission } from "../../../lib/permissions";
-import { formatCents, moneyCents, orderTotalCents, parseOrder } from "../../../lib/purchase-order-validation";
-import { prisma } from "../../../lib/prisma";
+import { auth } from "@/lib/auth";
+import { getUserDepartments, hasDepartmentAccess } from "@/lib/department-access";
+import { hasPermission } from "@/lib/permissions";
+import { formatCents, moneyCents, orderTotalCents, parseOrder } from "@/lib/validation/purchase-orders";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { auth } from "../../../../../../lib/auth";
-import { isLeadId } from "../../../../../../lib/business-lead-validation";
-import { hasPermission } from "../../../../../../lib/permissions";
-import { prisma } from "../../../../../../lib/prisma";
-import { recalculateInvoiceMatches } from "../../../../../../lib/supplier-invoice-matching";
+import { auth } from "@/lib/auth";
+import { isLeadId } from "@/lib/validation/business-leads";
+import { hasPermission } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
+import { recalculateInvoiceMatches } from "@/lib/procurement/invoice-matching";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

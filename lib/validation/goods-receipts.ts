@@ -1,5 +1,5 @@
-import { isLeadId } from "./business-lead-validation";
-import { parseCalendarDate } from "./supplier-delivery-validation";
+import { isLeadId } from "@/lib/validation/business-leads";
+import { parseCalendarDate } from "@/lib/validation/supplier-deliveries";
 
 type ReceiptLine = { orderLineId: string; accepted: number; rejected: number; discrepancy: string | null };
 export type ReceiptInput = { requestKey: string; reference: string; deliveryId: string; receivedDate: Date; lines: ReceiptLine[] };

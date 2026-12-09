@@ -1,7 +1,7 @@
 import "server-only";
 
-import type { Prisma } from "../app/generated/prisma/client";
-import { moneyCents } from "./purchase-order-validation";
+import type { Prisma } from "@/app/generated/prisma/client";
+import { moneyCents } from "@/lib/validation/purchase-orders";
 
 type Actor = { id: string; name: string };
 

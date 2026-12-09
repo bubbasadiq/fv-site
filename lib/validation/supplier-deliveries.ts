@@ -1,4 +1,4 @@
-import { isLeadId } from "./business-lead-validation";
+import { isLeadId } from "@/lib/validation/business-leads";
 
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

@@ -1,4 +1,4 @@
-﻿require("dotenv/config");
+require("dotenv/config");
 
 const { Client } = require("pg");
 const fs = require("node:fs");

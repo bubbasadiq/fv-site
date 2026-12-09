@@ -6,7 +6,7 @@ import {
   isProjectStatus,
   PROJECT_STATUSES,
   type ProjectStatus,
-} from "../lib/project-validation";
+} from "@/lib/validation/projects";
 
 type Department = { id: string; name: string };
 type Project = {

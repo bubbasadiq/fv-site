@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
-import { auth } from "../../../../../../lib/auth";
+import { auth } from "@/lib/auth";
 import {
   getScopedDepartmentIds,
   getUserDepartments,
-} from "../../../../../../lib/department-access";
+} from "@/lib/department-access";
 import {
   canTransitionProjectWorkItemStatus,
   parseProjectWorkItemUpdateInput,
-} from "../../../../../../lib/project-work-validation";
-import { hasPermission } from "../../../../../../lib/permissions";
-import { prisma } from "../../../../../../lib/prisma";
+} from "@/lib/validation/project-work";
+import { hasPermission } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

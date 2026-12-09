@@ -6,7 +6,7 @@ import {
   isProjectWorkItemStatus,
   type ProjectWorkItemStatus,
   type ProjectWorkItemType,
-} from "../lib/project-work-validation";
+} from "@/lib/validation/project-work";
 
 type Project = {
   id: string;

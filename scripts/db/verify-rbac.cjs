@@ -1,4 +1,4 @@
-﻿const { PrismaPg } = require("@prisma/adapter-pg");
+const { PrismaPg } = require("@prisma/adapter-pg");
 const { Client } = require("pg");
 require("dotenv/config");
 

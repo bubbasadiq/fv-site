@@ -3,15 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createAuthClient } from 'better-auth/react'
 import { ArrowLeft, ArrowUpRight, Bell, Box, BriefcaseBusiness, Check, ChevronDown, ChevronRight, CircleDollarSign, Download, FileText, FolderKanban, Grid2X2, LayoutDashboard, LogOut, Menu, Plus, Search, Settings2, ShieldCheck, Truck, Upload, Users, X, type LucideIcon } from 'lucide-react'
-import ProjectsWorkspace from "./projects-workspace";
-import ProjectWorkWorkspace from "./project-workspace";
-import DashboardWorkspace from "./dashboard-workspace";
-import WorkflowWorkspace from "./workflow-workspace";
-import BusinessLeadsWorkspace from "./business-leads-workspace";
-import SuppliersWorkspace from "./suppliers-workspace";
-import PurchaseOrdersWorkspace from "./purchase-orders-workspace";
-import type { WorkflowModule } from "../lib/workflow-validation";
-import type { ProjectWorkItemType } from "../lib/project-work-validation";
+import ProjectsWorkspace from "@/components/workspaces/projects-workspace";
+import ProjectWorkWorkspace from "@/components/workspaces/project-workspace";
+import DashboardWorkspace from "@/components/workspaces/dashboard-workspace";
+import WorkflowWorkspace from "@/components/workspaces/workflow-workspace";
+import BusinessLeadsWorkspace from "@/components/workspaces/business-leads-workspace";
+import SuppliersWorkspace from "@/components/workspaces/suppliers-workspace";
+import PurchaseOrdersWorkspace from "@/components/workspaces/purchase-orders-workspace";
+import type { WorkflowModule } from "@/lib/validation/workflows";
+import type { ProjectWorkItemType } from "@/lib/validation/project-work";
 
 type RecordItem = { id: string; title: string; subtitle: string; status: string; meta: string; tone: string }
 type Module = { label: string; icon: LucideIcon; children: string[] }

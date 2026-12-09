@@ -4,7 +4,7 @@
 
 - The Next.js App Router serves the operations application.
 - The root page obtains the current Better Auth session on the server and redirects unauthenticated users to `/sign-in`.
-- `app/operations-client.tsx` renders the client-side dashboard, navigation, remaining generic-record pages, department membership UI, and the sign-out control. Dedicated project and department workflow views use separate components.
+- `components/operations-client.tsx` renders the client-side dashboard, navigation, remaining generic-record pages, department membership UI, and the sign-out control. Dedicated project and department workflow views use separate components.
 - `/api/auth/[...all]` delegates authentication requests to Better Auth.
 - PostgreSQL is accessed through Prisma. The generated Prisma client is under `app/generated/prisma`.
 
@@ -31,7 +31,7 @@ Permission codes remain the first authorization layer. `Department` and `UserDep
 
 Workflow details are validated against a strict field set for each workflow kind. Every creation and lifecycle transition writes an `AuditEvent` in the same database transaction. A requester cannot approve their own procurement, finance, or HR request. Finance read-all permission applies only to finance workflows; it never grants write authority, and all writes require membership in the record's department. Projects have a separate explicit read-all permission; other modules do not inherit executive global access.
 
-The department migration seeds `OPERATIONS` and assigns all pre-existing operational records and vehicle documents to it. It is applied to the local `fv_operations` database; no existing users were assigned. Deploy it to another target database before starting the department-aware application there. Use the ignored `prisma/department-memberships.local.json` file and `prisma/assign-departments.cjs` only after explicit approval of each exact account-to-department mapping.
+The department migration seeds `OPERATIONS` and assigns all pre-existing operational records and vehicle documents to it. It is applied to the local `fv_operations` database; no existing users were assigned. Deploy it to another target database before starting the department-aware application there. Use the ignored `prisma/department-memberships.local.json` file and `scripts/db/assign-departments.cjs` only after explicit approval of each exact account-to-department mapping.
 
 The department-workflow, project-workflow, business-lead, supplier, purchase-order, order-variance, supplier-delivery, goods-receipt, receipt-correction, receipt-reversal and supplier-invoice-registration migrations remain pending on `fv_operations`. The lead migration grants lead read/manage permissions to the existing `OPS_BD_LEAD` role without creating memberships. Follow [DEPLOYMENT_WINDOWS.md](./DEPLOYMENT_WINDOWS.md) before applying them.
 

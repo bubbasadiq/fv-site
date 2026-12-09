@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auth } from "../lib/auth";
-import OperationsClient from "./operations-client";
+import { auth } from "@/lib/auth";
+import OperationsClient from "@/components/operations-client";
 
 export const dynamic = "force-dynamic";
 

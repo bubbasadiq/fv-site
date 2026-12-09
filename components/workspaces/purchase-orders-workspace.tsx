@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { canTransitionOrder, isOrderStatus, type OrderStatus } from "../lib/purchase-order-validation";
-import SupplierInvoicesPanel, { isInvoice, type Invoice } from "./supplier-invoices-panel";
+import { canTransitionOrder, isOrderStatus, type OrderStatus } from "@/lib/validation/purchase-orders";
+import SupplierInvoicesPanel, { isInvoice, type Invoice } from "@/components/workspaces/supplier-invoices-panel";
 
 type Ref = { id: string; departmentId: string; reference: string; title: string; status: string; amount: string | null; currency: string | null };
 type Supplier = { id: string; departmentId: string; name: string; active: boolean };

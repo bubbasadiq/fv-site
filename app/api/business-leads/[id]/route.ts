@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { auth } from "../../../../lib/auth";
-import { getUserDepartments } from "../../../../lib/department-access";
-import { isLeadId, LEAD_TRANSITIONS, parseLeadUpdate } from "../../../../lib/business-lead-validation";
-import { hasPermission } from "../../../../lib/permissions";
-import { prisma } from "../../../../lib/prisma";
+import { auth } from "@/lib/auth";
+import { getUserDepartments } from "@/lib/department-access";
+import { isLeadId, LEAD_TRANSITIONS, parseLeadUpdate } from "@/lib/validation/business-leads";
+import { hasPermission } from "@/lib/permissions";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
