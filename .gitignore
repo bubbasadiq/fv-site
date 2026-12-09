@@ -20,3 +20,10 @@ node_modules
 .env
 .env.*
 !.env.example
+fv-test-accounts.local.txt
+prisma/fv-test-accounts.local.json
+prisma/department-memberships.local.json
+prisma/rbac-test-results.local.json
+prisma/rbac-records-read-results.local.json
+prisma/rbac-write-boundaries-results.local.json
+prisma/rbac-download-boundaries-results.local.json

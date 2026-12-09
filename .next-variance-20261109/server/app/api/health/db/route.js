@@ -1,0 +1,10 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/health/db/route.js")
+R.c("server/chunks/[externals]__0q022h1pi5ccd._.js")
+R.c("server/chunks/_11zayjn7in2v6._.js")
+R.c("server/chunks/1n-p_next_dist_1mx-yw05mz_lj._.js")
+R.c("server/chunks/1n-p_next_dist_1v56gu3voxoy0._.js")
+R.c("server/chunks/1n-p_next_20hj4g5qwkipz._.js")
+R.c("server/chunks/[root-of-the-server]__0he3bague5ch7._.js")
+R.c("server/chunks/_next-internal_server_app_api_health_db_route_actions_1agb6nkv7haiu.js")
+R.m(78142)
+module.exports=R.m(78142).exports

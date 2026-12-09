@@ -1,7 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  typescript: {
-    ignoreBuildErrors: true,
+  experimental: {
+    agentUpgrade: 'security',
+    cpus: 1,
   },
   images: {
     unoptimized: true,

@@ -1,0 +1,39 @@
+[
+  {
+    "route": "/",
+    "firstLoadUncompressedJsBytes": 615425,
+    "firstLoadChunkPaths": [
+      ".next-reversal-verify-20261109\\static\\chunks\\3p62n4975p9xn.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\09474nm4qyg9-.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\29kn4bbxa3j35.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\1iticxwa9_gu8.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\1hxe527vez4vs.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\21-et8f6v1edz.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\turbopack-077hmtqrhcoji.js"
+    ]
+  },
+  {
+    "route": "/sign-in",
+    "firstLoadUncompressedJsBytes": 497768,
+    "firstLoadChunkPaths": [
+      ".next-reversal-verify-20261109\\static\\chunks\\3p62n4975p9xn.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\0-cl7mweb-73e.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\09474nm4qyg9-.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\1iticxwa9_gu8.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\1hxe527vez4vs.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\21-et8f6v1edz.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\turbopack-077hmtqrhcoji.js"
+    ]
+  },
+  {
+    "route": "/_not-found",
+    "firstLoadUncompressedJsBytes": 461304,
+    "firstLoadChunkPaths": [
+      ".next-reversal-verify-20261109\\static\\chunks\\3p62n4975p9xn.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\1iticxwa9_gu8.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\1hxe527vez4vs.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\21-et8f6v1edz.js",
+      ".next-reversal-verify-20261109\\static\\chunks\\turbopack-077hmtqrhcoji.js"
+    ]
+  }
+]
