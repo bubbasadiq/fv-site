@@ -9,23 +9,390 @@ datasource db {
   provider = "postgresql"
 }
 
-model OperationalRecord {
-  id          String   @id @default(uuid()) @db.Uuid
-  moduleKey   String   @db.VarChar(80)
-  title       String   @db.VarChar(200)
-  description String?  @db.Text
-  status      String   @default("DRAFT") @db.VarChar(40)
-  ownerName   String?  @db.VarChar(160)
+model Department {
+  id               String              @id @default(uuid()) @db.Uuid
+  code             String              @unique @db.VarChar(80)
+  name             String              @db.VarChar(120)
+  members          UserDepartment[]
+  records          OperationalRecord[]
+  projects         Project[]
+  businessLeads    BusinessLead[]
+  suppliers        Supplier[]
+  purchaseOrders   PurchaseOrder[]
+  workflows       DepartmentWorkflow[]
+  vehicleDocuments VehicleDocument[]
+  createdAt        DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime            @updatedAt @db.Timestamptz(6)
+}
 
-  // These remain nullable until authentication is implemented.
-  createdByUserId String? @db.Uuid
+model Supplier {
+  id              String     @id @default(uuid()) @db.Uuid
+  name            String     @db.VarChar(160)
+  contactName     String?    @db.VarChar(160)
+  contactEmail    String?    @db.VarChar(254)
+  contactPhone    String?    @db.VarChar(40)
+  notes           String?    @db.Text
+  active          Boolean    @default(true)
+  version         Int        @default(1)
+  departmentId    String     @db.Uuid
+  department      Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  createdByUserId String?
+  createdBy       User?      @relation("SupplierCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  purchaseOrders  PurchaseOrder[]
+  invoices        SupplierInvoice[]
+  createdAt       DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @db.Timestamptz(6)
+
+  @@index([departmentId, active, name])
+  @@index([createdByUserId])
+}
+
+model PurchaseOrder {
+  id              String              @id @default(uuid()) @db.Uuid
+  requestKey      String              @unique @db.Uuid
+  reference       String              @unique @db.VarChar(40)
+  status          PurchaseOrderStatus @default(DRAFT)
+  requisitionId   String              @db.Uuid
+  requisition     DepartmentWorkflow  @relation(fields: [requisitionId], references: [id], onDelete: Restrict)
+  supplierId      String              @db.Uuid
+  supplier        Supplier            @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  departmentId    String              @db.Uuid
+  department      Department          @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  currency        String              @db.Char(3)
+  terms           String              @db.Text
+  varianceReason  String?             @db.Text
+  lines           PurchaseOrderLine[]
+  deliveries      SupplierDelivery[]
+  receipts        GoodsReceipt[]
+  invoices        SupplierInvoice[]
+  createdByUserId String?
+  createdBy       User?               @relation("PurchaseOrderCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime            @updatedAt @db.Timestamptz(6)
+
+  @@index([departmentId, status, createdAt])
+  @@index([requisitionId])
+  @@index([supplierId])
+}
+
+model SupplierDelivery {
+  id              String                 @id @default(uuid()) @db.Uuid
+  requestKey      String                 @unique @db.Uuid
+  purchaseOrderId String                 @db.Uuid
+  purchaseOrder   PurchaseOrder          @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  reference       String                 @db.VarChar(100)
+  expectedDate    DateTime               @db.Date
+  actualDate      DateTime?              @db.Date
+  status          SupplierDeliveryStatus @default(EXPECTED)
+  version         Int                    @default(1)
+  createdByUserId String?
+  createdBy       User?                  @relation("SupplierDeliveryCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime               @updatedAt @db.Timestamptz(6)
+  receipts        GoodsReceipt[]
+
+  @@unique([purchaseOrderId, reference])
+  @@index([purchaseOrderId, expectedDate])
+}
+
+enum SupplierDeliveryStatus {
+  EXPECTED
+  ARRIVED
+  CANCELLED
+}
+
+model PurchaseOrderLine {
+  id              String        @id @default(uuid()) @db.Uuid
+  purchaseOrderId String        @db.Uuid
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  position        Int
+  description     String        @db.VarChar(200)
+  unit            String        @db.VarChar(40)
+  quantity        Int
+  unitPrice       Decimal       @db.Decimal(14, 2)
+  receiptLines    GoodsReceiptLine[]
+  invoiceLines    SupplierInvoiceLine[]
+
+  @@unique([purchaseOrderId, position])
+}
+
+model SupplierInvoice {
+  id              String                @id @default(uuid()) @db.Uuid
+  requestKey      String                @unique @db.Uuid
+  invoiceNumber   String                @db.VarChar(100)
+  invoiceDate     DateTime              @db.Date
+  currency        String                @db.Char(3)
+  amount          Decimal               @db.Decimal(14, 2)
+  status          SupplierInvoiceStatus @default(ON_HOLD)
+  discrepancies   Json
+  purchaseOrderId String                @db.Uuid
+  purchaseOrder   PurchaseOrder         @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  supplierId      String                @db.Uuid
+  supplier        Supplier              @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  createdByUserId String?
+  createdBy       User?                 @relation("SupplierInvoiceCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime              @default(now()) @db.Timestamptz(6)
+  lines           SupplierInvoiceLine[]
+
+  @@unique([supplierId, invoiceNumber])
+  @@index([purchaseOrderId, createdAt])
+}
+
+model SupplierInvoiceLine {
+  id          String          @id @default(uuid()) @db.Uuid
+  invoiceId   String          @db.Uuid
+  invoice     SupplierInvoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  orderLineId String          @db.Uuid
+  orderLine   PurchaseOrderLine @relation(fields: [orderLineId], references: [id], onDelete: Restrict)
+  quantity    Int
+  unitPrice   Decimal         @db.Decimal(14, 2)
+
+  @@unique([invoiceId, orderLineId])
+  @@index([orderLineId])
+}
+
+enum SupplierInvoiceStatus {
+  ON_HOLD
+  AWAITING_REVIEW
+}
+
+model GoodsReceipt {
+  id              String             @id @default(uuid()) @db.Uuid
+  requestKey      String             @unique @db.Uuid
+  reference       String             @db.VarChar(100)
+  purchaseOrderId String             @db.Uuid
+  purchaseOrder   PurchaseOrder      @relation(fields: [purchaseOrderId], references: [id], onDelete: Restrict)
+  deliveryId      String             @db.Uuid
+  delivery        SupplierDelivery   @relation(fields: [deliveryId], references: [id], onDelete: Restrict)
+  receivedDate    DateTime           @db.Date
+  version         Int                @default(1)
+  reversedAt      DateTime?          @db.Timestamptz(6)
+  createdByUserId String?
+  createdBy       User?              @relation("GoodsReceiptCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime           @default(now()) @db.Timestamptz(6)
+  lines           GoodsReceiptLine[]
+
+  @@unique([purchaseOrderId, reference])
+  @@index([purchaseOrderId, createdAt])
+  @@index([deliveryId])
+}
+
+model GoodsReceiptLine {
+  id              String            @id @default(uuid()) @db.Uuid
+  receiptId       String            @db.Uuid
+  receipt         GoodsReceipt      @relation(fields: [receiptId], references: [id], onDelete: Restrict)
+  orderLineId     String            @db.Uuid
+  orderLine       PurchaseOrderLine @relation(fields: [orderLineId], references: [id], onDelete: Restrict)
+  accepted        Int
+  rejected        Int
+  discrepancy     String?           @db.Text
+
+  @@unique([receiptId, orderLineId])
+  @@index([orderLineId])
+}
+
+enum PurchaseOrderStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model BusinessLead {
+  id              String             @id @default(uuid()) @db.Uuid
+  organisation    String             @db.VarChar(160)
+  contactName     String             @db.VarChar(160)
+  contactEmail    String?            @db.VarChar(254)
+  contactPhone    String?            @db.VarChar(40)
+  notes           String?            @db.Text
+  followUpDate    DateTime?          @db.Date
+  status          BusinessLeadStatus @default(NEW)
+  version         Int                @default(1)
+  departmentId    String             @db.Uuid
+  department      Department         @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  createdByUserId String?
+  createdBy       User?              @relation("BusinessLeadCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime           @updatedAt @db.Timestamptz(6)
+
+  @@index([departmentId, status, createdAt])
+  @@index([createdByUserId])
+}
+
+enum BusinessLeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  DISQUALIFIED
+}
+
+model UserDepartment {
+  id           String     @id @default(uuid()) @db.Uuid
+  userId       String
+  departmentId String     @db.Uuid
+  assignedAt   DateTime   @default(now()) @db.Timestamptz(6)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, departmentId])
+  @@index([departmentId])
+}
+
+model OperationalRecord {
+  id           String     @id @default(uuid()) @db.Uuid
+  moduleKey    String     @db.VarChar(80)
+  title        String     @db.VarChar(200)
+  description  String?    @db.Text
+  status       String     @default("DRAFT") @db.VarChar(40)
+  ownerName    String?    @db.VarChar(160)
+  departmentId String     @db.Uuid
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  createdBy    User?      @relation("OperationalRecordCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  createdByUserId String?
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
   @@index([moduleKey, status])
+  @@index([departmentId, createdAt])
   @@index([createdAt])
   @@index([createdByUserId])
+}
+
+model Project {
+  id              String        @id @default(uuid()) @db.Uuid
+  code            String        @db.VarChar(40)
+  name            String        @db.VarChar(160)
+  description     String?       @db.Text
+  clientName      String?       @db.VarChar(160)
+  siteLocation    String?       @db.VarChar(200)
+  plannedStart    DateTime?     @db.Date
+  plannedEnd      DateTime?     @db.Date
+  status          ProjectStatus @default(PLANNING)
+  departmentId    String        @db.Uuid
+  department      Department    @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  workItems       ProjectWorkItem[]
+  createdByUserId String?
+  createdBy       User?         @relation("ProjectCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(6)
+
+  @@unique([departmentId, code])
+  @@index([departmentId, status, createdAt])
+  @@index([createdByUserId])
+}
+
+model ProjectWorkItem {
+  id              String                  @id @default(uuid()) @db.Uuid
+  projectId       String                  @db.Uuid
+  project         Project                 @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  type            ProjectWorkItemType
+  status          ProjectWorkItemStatus
+  title           String                  @db.VarChar(160)
+  description     String?                 @db.Text
+  activityDate    DateTime?               @db.Date
+  dueDate         DateTime?               @db.Date
+  assigneeName    String?                 @db.VarChar(160)
+  priority        String?                 @db.VarChar(20)
+  progressPercent Int?
+  weather         String?                 @db.VarChar(80)
+  workCompleted   String?                 @db.Text
+  workforceCount  Int?
+  equipment       String?                 @db.Text
+  safetyNotes     String?                 @db.Text
+  risks           String?                 @db.Text
+  severity        String?                 @db.VarChar(20)
+  location        String?                 @db.VarChar(200)
+  correctiveAction String?                @db.Text
+  resolution      String?                 @db.Text
+  createdByUserId String?
+  createdBy       User?                   @relation("ProjectWorkItemCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime                @updatedAt @db.Timestamptz(6)
+
+  @@index([projectId, type, status, createdAt])
+  @@index([createdByUserId])
+}
+
+enum ProjectWorkItemType {
+  TASK
+  SITE_DIARY
+  SITE_REPORT
+  ISSUE
+}
+
+enum ProjectWorkItemStatus {
+  TODO
+  IN_PROGRESS
+  BLOCKED
+  COMPLETED
+  DRAFT
+  SUBMITTED
+  OPEN
+  RESOLVED
+  CLOSED
+  CANCELLED
+}
+
+model DepartmentWorkflow {
+  id              String         @id @default(uuid()) @db.Uuid
+  workflowType    WorkflowType
+  reference       String         @db.VarChar(40)
+  title           String         @db.VarChar(160)
+  description     String?        @db.Text
+  status          WorkflowStatus
+  counterparty    String?        @db.VarChar(160)
+  amount          Decimal?       @db.Decimal(14, 2)
+  currency        String?        @db.Char(3)
+  dueDate         DateTime?      @db.Date
+  details         Json
+  departmentId    String         @db.Uuid
+  department      Department     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  createdByUserId String?
+  createdBy       User?          @relation("DepartmentWorkflowCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(6)
+  purchaseOrders  PurchaseOrder[]
+
+  @@unique([departmentId, workflowType, reference])
+  @@index([departmentId, workflowType, status, createdAt])
+  @@index([createdByUserId])
+}
+
+enum WorkflowType {
+  PROCUREMENT_REQUEST
+  FINANCE_PAYMENT
+  FLEET_MAINTENANCE
+  HR_LEAVE
+  HSE_INCIDENT
+}
+
+enum WorkflowStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  ORDERED
+  RECEIVED
+  PAID
+  RECONCILED
+  OPEN
+  UNDER_REVIEW
+  CONTAINED
+  IN_PROGRESS
+  COMPLETED
+  CLOSED
+  CANCELLED
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  CANCELLED
 }
 
 model AuditEvent {
@@ -33,8 +400,9 @@ model AuditEvent {
   entityType  String   @db.VarChar(80)
   entityId    String   @db.Uuid
   action      String   @db.VarChar(80)
-  actorUserId String?  @db.Uuid
+  actorUserId String?
   actorLabel  String?  @db.VarChar(160)
+  actor       User?    @relation("AuditEventActor", fields: [actorUserId], references: [id], onDelete: SetNull)
   summary     String?  @db.Text
   changes     Json?
   createdAt   DateTime @default(now()) @db.Timestamptz(6)
@@ -42,4 +410,153 @@ model AuditEvent {
   @@index([entityType, entityId, createdAt])
   @@index([actorUserId, createdAt])
   @@index([createdAt])
+}
+
+model User {
+  id               String              @id @default(uuid())
+  name             String
+  email            String
+  emailVerified    Boolean             @default(false)
+  image            String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  sessions         Session[]
+  accounts         Account[]
+  roles            UserRole[]
+  departments      UserDepartment[]
+  createdRecords   OperationalRecord[] @relation("OperationalRecordCreator")
+  createdProjects  Project[]           @relation("ProjectCreator")
+  createdBusinessLeads BusinessLead[]  @relation("BusinessLeadCreator")
+  createdSuppliers Supplier[] @relation("SupplierCreator")
+  createdPurchaseOrders PurchaseOrder[] @relation("PurchaseOrderCreator")
+  createdSupplierDeliveries SupplierDelivery[] @relation("SupplierDeliveryCreator")
+  createdGoodsReceipts GoodsReceipt[] @relation("GoodsReceiptCreator")
+  createdSupplierInvoices SupplierInvoice[] @relation("SupplierInvoiceCreator")
+  createdProjectWorkItems ProjectWorkItem[] @relation("ProjectWorkItemCreator")
+  createdWorkflows  DepartmentWorkflow[] @relation("DepartmentWorkflowCreator")
+  auditEvents      AuditEvent[]        @relation("AuditEventActor")
+  vehicleDocuments VehicleDocument[]   @relation("VehicleDocumentUploader")
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(uuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(uuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model Role {
+  id          String           @id @default(uuid()) @db.Uuid
+  code        String           @unique @db.VarChar(80)
+  name        String           @db.VarChar(120)
+  description String?          @db.Text
+  users       UserRole[]
+  permissions RolePermission[]
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(6)
+
+  @@map("Role")
+}
+
+model Permission {
+  id          String           @id @default(uuid()) @db.Uuid
+  code        String           @unique @db.VarChar(120)
+  description String?          @db.Text
+  roles       RolePermission[]
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+
+  @@map("Permission")
+}
+
+model UserRole {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String
+  roleId     String   @db.Uuid
+  assignedAt DateTime @default(now()) @db.Timestamptz(6)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([roleId])
+  @@map("UserRole")
+}
+
+model RolePermission {
+  id           String     @id @default(uuid()) @db.Uuid
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([roleId, permissionId])
+  @@index([permissionId])
+  @@map("RolePermission")
+}
+
+model VehicleDocument {
+  id               String     @id @default(uuid()) @db.Uuid
+  vehicleRef       String     @db.VarChar(80)
+  documentType     String     @db.VarChar(120)
+  departmentId     String     @db.Uuid
+  department       Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  originalFilename String?    @db.VarChar(255)
+  storageKey       String?    @unique @db.VarChar(255)
+  contentType      String?    @db.VarChar(100)
+  sizeBytes        Int?
+  expiryDate       DateTime?  @db.Date
+  uploadedAt       DateTime?  @db.Timestamptz(6)
+  uploadedByUserId String?
+  uploadedBy       User?      @relation("VehicleDocumentUploader", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  createdAt        DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime   @updatedAt @db.Timestamptz(6)
+
+  @@unique([departmentId, vehicleRef, documentType])
+  @@index([departmentId, vehicleRef])
+  @@index([vehicleRef])
+  @@index([expiryDate])
+  @@index([uploadedByUserId])
 }
