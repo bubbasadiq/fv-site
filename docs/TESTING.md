@@ -39,6 +39,32 @@ The script refuses a non-loopback or non-test database and requires a fresh data
 
 Test credentials and their manifest are local-only files. The scripts report status codes and roles, not passwords, cookies, or response bodies. Keep the local credentials private and clean up provisioned test accounts using the matching cleanup workflow when no longer needed.
 
+## Local test database and accounts
+
+The suites below need a local PostgreSQL database with every migration applied, an administrator, the RBAC seed and the test accounts:
+
+```
+pnpm db:migrate
+ADMIN_EMAIL=you@example.com ADMIN_NAME="Your Name" ADMIN_PASSWORD="choose-12-chars" pnpm db:create-admin
+ADMIN_EMAIL=you@example.com pnpm db:seed-rbac
+pnpm test:seed        # refuses to run unless DATABASE_URL is localhost
+```
+
+`test:seed` creates eight departments and one `@fv.test` account per role with the password in `TEST_PASSWORD` (default `DevPass-12345`). Never run it against a shared or production database.
+
+## Feature suites
+
+Start the app with `BETTER_AUTH_URL` equal to `BASE_URL`, then run:
+
+```
+pnpm test:registers    # register engine: validation, scoping, references, versions, approvals, guards, files
+pnpm test:admin        # accounts, roles, departments, resets, deactivation (needs ADMIN_TEST_EMAIL and ADMIN_TEST_PASSWORD)
+pnpm test:inventory    # stores, items, movements, material requests, counts, concurrency
+pnpm test:invoices     # requisition to purchase order to receipt to invoice verification and Finance approval
+```
+
+Each suite signs in once per account and waits 10.5 seconds between sign-ins to respect authentication throttling.
+
 ## Latest verified results
 
 - After department scoping changes: Prisma schema validation, client generation, typecheck, and production build passed.

@@ -8,13 +8,16 @@ import {
   canEditEntry,
   ENTRY_SELECT,
   getRegisterAccess,
+  lockRegister,
   NO_STORE,
   resolveRefLabels,
   verifyRefs,
+  verifyUnique,
 } from "@/lib/registers/server";
 import { generateReference, isObject, parseEntryInput, UUID_PATTERN } from "@/lib/registers/validation";
 
 export const runtime = "nodejs";
+class DuplicateValue extends Error {}
 export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ key: string }> };
@@ -103,6 +106,9 @@ export async function POST(request: Request, context: Context) {
 
     const reference = generateReference(def.prefix, randomUUID());
     const entry = await prisma.$transaction(async (tx) => {
+      await lockRegister(tx, def);
+      const duplicate = await verifyUnique(tx, def, parsed.value.data);
+      if (duplicate) throw new DuplicateValue(duplicate);
       const created = await tx.registerEntry.create({
         data: {
           registerKey: def.key,
@@ -131,6 +137,7 @@ export async function POST(request: Request, context: Context) {
 
     return NextResponse.json({ entry }, { status: 201, headers: NO_STORE });
   } catch (error) {
+    if (error instanceof DuplicateValue) return NextResponse.json({ error: error.message }, { status: 409 });
     console.error("Register create failed.", error);
     return NextResponse.json({ error: "The record could not be saved." }, { status: 500 });
   }

@@ -98,7 +98,6 @@ function UsersPanel({ currentUserEmail }: { currentUserEmail: string }) {
       <section className="module-hero">
         <div>
           <h1>Users</h1>
-          <p className="subheading">Create accounts, assign roles and departments, reset passwords and deactivate leavers.</p>
         </div>
         {!creating && !editing && (
           <button className="primary-button" onClick={() => { setCreating(true); setSecret(null); setMessage(""); }}><Plus /> New user</button>
@@ -264,7 +263,7 @@ function UserForm({
           ))}
         </fieldset>
       </div>
-      {!user && <p className="subheading">A temporary password is generated and shown once after the account is created.</p>}
+      {!user && <p className="form-note">A temporary password is generated and shown once after the account is created.</p>}
       <div className="form-actions">
         <button className="secondary-button" type="button" onClick={onCancel}>Cancel</button>
         <button className="primary-button" type="submit" disabled={saving || roleCodes.length === 0}>
@@ -322,7 +321,6 @@ function DepartmentsPanel() {
       <section className="module-hero">
         <div>
           <h1>Departments</h1>
-          <p className="subheading">Departments scope what each person can see and change. Assign people to departments from Users.</p>
         </div>
       </section>
       {message && <p className="upload-message" role="status">{message}</p>}
@@ -376,7 +374,6 @@ function RolesPanel() {
       <section className="module-hero">
         <div>
           <h1>Roles and permissions</h1>
-          <p className="subheading">What each role can do. Permission grants are changed through a reviewed release, not from this screen.</p>
         </div>
       </section>
       {message && <p className="upload-message" role="status">{message}</p>}

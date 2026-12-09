@@ -243,7 +243,7 @@ export default function Page({ user }: { user: CurrentUser }) {
           }) => ({
             id: record.id,
             title: record.title,
-            subtitle: `${record.moduleKey} · ${record.ownerName || "Unassigned"}`,
+            subtitle: `${record.moduleKey}, ${record.ownerName || "Unassigned"}`,
             status: record.status === "DRAFT" ? "Draft" : record.status,
             meta: record.description || `Created ${new Date(record.createdAt).toLocaleString()}`,
             tone: "blue",
@@ -303,7 +303,7 @@ export default function Page({ user }: { user: CurrentUser }) {
       const savedRecord: RecordItem = {
         id: record.id,
         title: record.title,
-        subtitle: `${record.moduleKey} · ${record.ownerName || "Unassigned"}`,
+        subtitle: `${record.moduleKey}, ${record.ownerName || "Unassigned"}`,
         status: record.status === "DRAFT" ? "Draft" : record.status,
         meta: record.description || `Created ${new Date(record.createdAt).toLocaleString()}`,
         tone: "blue",
@@ -338,11 +338,7 @@ function Home({
     <div className="page-content">
       <section className="welcome-row">
         <div>
-          <p className="eyebrow">Operations workspace</p>
           <h1>Welcome, {userName.split(/\s+/)[0]}</h1>
-          <p className="subheading">
-            Choose a functional area to view its live records and available workflows.
-          </p>
         </div>
       </section>
       <DashboardWorkspace navigate={go} />
@@ -473,9 +469,7 @@ function Workspace({
       </button>
       <section className="module-hero">
         <div>
-          <p className="eyebrow">{module.label} / {child}</p>
           <h1>{child === "Dashboard" ? module.label : child}</h1>
-          <p className="subheading">{pagePurpose(module, child)}</p>
         </div>
         <button
           className="primary-button"
@@ -512,7 +506,6 @@ function Workspace({
         <div className="workflow-panel">
           <div className="workflow-head">
             <div>
-              <p className="eyebrow">New workflow</p>
               <h2>Create {module.label} record</h2>
             </div>
             <button
@@ -586,7 +579,6 @@ function Workspace({
         <section className="detail-view">
           <div className="detail-head">
             <div>
-              <p className="eyebrow">Record detail</p>
               <h2>{selected.title}</h2>
               <p>{selected.subtitle}</p>
             </div>
@@ -818,11 +810,7 @@ function AssetDocuments() {
     <section className="asset-documents panel">
       <div className="panel-header">
         <div>
-          <p className="eyebrow">Vehicle compliance</p>
-          <h2>Required documents</h2>
-          <p className="subheading">
-            Vehicle reference: {vehicleRef}. Confirm this reference against the vehicle register.
-          </p>
+          <h2>Compliance documents for {vehicleRef}</h2>
         </div>
         <Badge tone={missingCount > 0 ? 'orange' : 'green'}>
           {loading ? 'Loading' : `${missingCount} missing`}
@@ -883,7 +871,7 @@ function AssetDocuments() {
               <div className="document-copy">
                 <strong>{item.type}</strong>
                 <small>
-                  {item.category} · {document?.originalFilename || 'No file uploaded'}
+                  {item.category}, {document?.originalFilename || 'No file uploaded'}
                 </small>
                 <small>
                   {document?.expiryDate
@@ -894,7 +882,7 @@ function AssetDocuments() {
                   <small>
                     Uploaded: {formatDate(document.uploadedAt)}
                     {document.uploadedBy?.name
-                      ? ` · By ${document.uploadedBy.name}`
+                      ? `, By ${document.uploadedBy.name}`
                       : ''}
                   </small>
                 )}

@@ -1,91 +1,60 @@
 # Implementation status
 
-## Executive summary
+## Summary
 
-The application has a functioning authenticated foundation and department-scoped access across records, vehicle documents, Projects, project construction work, Business Development leads, suppliers, purchase orders, and the Procurement, Finance, Fleet, HR, and HSE workflows. Permission-scoped management reporting is implemented. At the last read-only check, the local `fv_operations` database contained four operational records, four vehicle documents, and zero user memberships. Eleven migrations, through supplier invoice registration, have not been applied to that database. Department assignments remain unconfirmed; no real user has been mapped.
+Every page in the navigation is now backed by PostgreSQL. All 10 module dashboards are live, and all 48 working pages save real records with permission checks, department scoping and an audit trail. The application builds, all 22 migrations apply to a fresh PostgreSQL 16 database, and every automated suite passes.
 
-The application is still an internal prototype—not a production-ready operations system. Eleven migrations remain intentionally pending on `fv_operations`. Supplier invoice registration is available in isolation, but supporting documents, verification, hold resolution, complete matching and Finance handover remain unfinished; payment statuses do not integrate with banking or procurement. Procurement supplier quotations and comparisons, Business Development opportunities, tenders, and proposals, inventory/stores, trip operations, central document management, and user/role/department administration are not yet complete as real database-backed workflows.
+The system is functionally complete for an internal go-live. It is not yet deployed. The production database, hosting, backups and staff accounts are outstanding. They are listed under "Before go-live" below.
 
-## Verified foundation
+## Coverage by module
 
-- Production build and TypeScript checks pass with Next.js 16.4.5.
-- The production build uses one worker to remain reliable on the constrained Windows host; the vehicle-document storage path is excluded from static file tracing.
-- Prisma 7.10.1 validates the schema. The seven previously deployed migrations remain applied to the local `fv_operations` database; eleven later migrations are pending there by design.
-- Better Auth sign-in works, self-service registration is disabled, and the authenticated sidebar provides a working sign-out control.
-- The unauthenticated API boundary suite passes 18/18 checks, including supplier invoice registration.
-- The post-migration `GET /api/records` permission matrix passes 13/13 roles, including the expected 403 for `SYSTEM_ADMIN`.
-- A live sign-out check confirmed that the session is no longer returned after sign-out.
-- `pnpm audit --prod` reports zero known vulnerabilities in the current production dependency graph.
-- Department scoping was added to record reads and creation, vehicle-document listing, upload/replacement, and downloads. Department membership is many-to-many; the UI presents the user's assigned departments.
-- The Projects register supports department-scoped project creation and updates, validated project codes and dates, constrained lifecycle transitions, executive read-only oversight, and visible audit history.
-- Project tasks, site diary entries, site progress reports, and issues/corrective actions are project-linked database records with strict type-specific validation, lifecycle rules, department-scoped APIs, UI forms, and transactional audit history. Submitted diary/reports and completed tasks are protected from edits; issues require corrective action and resolution before closure.
-- Procurement requests, finance payment approvals/reconciliation, fleet maintenance work orders, HR leave requests, and HSE incident/corrective-action workflows now have typed database records, module-specific validation, scoped APIs, functional UI, lifecycle controls, and transactional audit history.
-- Shared workflow amount validation accepts valid two-decimal currency values without floating-point multiplication errors and rejects excessive precision and values exceeding the database limit. This corrects the existing procurement, finance, and fleet amount validator; it does not add supplier quotation, purchase-order, goods-receipt, or payment integrations.
-- Procurement and finance/HR approvals require a different user from the requester. Finance-wide visibility is restricted to the explicit finance read-all permission; all writes require department membership.
-- Procurement, finance, and HR approvers may attach an optional decision note of up to 1,000 characters to an approval or rejection. Notes are saved transactionally with the status change in restricted audit history; non-approval transitions reject them. Existing clients can continue submitting status-only decisions.
-- Procurement's supplier register supports department-scoped contact creation, edits and active/inactive status, with version-checked updates and transactional before/after audit history. Listing is limited to 200 suppliers; active suppliers can be selected on purchase orders in the same department.
-- Purchase orders are separate records linked to an approved requisition and active supplier in the same department. They have generated references, multiple validated quantity/price lines, terms, duplicate-submission keys, separate-user approval, and transactional audit history. Order currency must match the requisition; cumulative draft, submitted and approved orders above its estimate require a recorded justification and independent approval. Creation serializes on the requisition, and legacy orders without the control evidence are checked again on submission and approval. The register and requisition/supplier selectors use existing 200-record list limits. Orders do not yet verify invoice matching; they must not be used as a complete procurement workflow.
-- Approved orders support multiple supplier delivery schedules, expected dates, rescheduling, actual arrival dates, cancellation before arrival, duplicate reference/submission prevention, version-checked updates and transactional order audit history. An arrival is not a goods receipt and has no quantities or inspection outcome.
-- Goods receipts record accepted and rejected order-line quantities and discrepancy reasons against an arrived delivery. The order detail calculates outstanding quantities from accepted goods; rejected goods remain outstanding. Order-row locking prevents concurrent over-receipts, and unique references and submission keys prevent duplicates. A different user with procurement approval permission and department membership may correct, add or remove lines or reverse an entire receipt with a reason. Versioned before/after audit events preserve the original values, and reversed quantities no longer count as accepted.
-- Approved orders can register supplier invoices with exact decimal totals, line quantities, supplier-level normalized invoice-number uniqueness and transactional audit. Order-row locking serializes registration and receipt changes; currency, price and cumulative quantity discrepancies are recalculated transactionally and recorded as holds with audit history. All invoices sharing an over-invoiced line are held; there is no invoice correction or cancellation yet. Awaiting review is not verification. Attachments, resolution, verified matching and Finance handover are not implemented.
-- Management reporting is served by a protected API that returns only aggregates for the caller's permitted modules and department scope. Read-all permissions apply only to their corresponding categories; finance visibility does not grant visibility into other workflows.
-- The Business Development leads-and-contacts register supports department-scoped creation, editing, contact validation, follow-up dates, status transitions, optimistic concurrency, and transactional before/after audit history. Its dashboard card counts only leads in the caller's departments; no executive-wide lead access is implied.
-- The unfinished notification and system-administration controls explicitly report that they are unavailable; they no longer display a fabricated notification count or imply that administration is ready.
-- The pending business-lead migration grants `business.leads.read` and `business.leads.manage` to the existing `OPS_BD_LEAD` role, not to users directly. If deployed, this changes that role's permissions, so the proposed Operations membership must be reviewed again with those permissions included before any assignment.
-- The Operations role seed now matches the already-applied Projects migration, including `projects.manage` for `OPS_BD_LEAD`. This seed change has not been run against the operational database.
-- A fresh loopback-only PostgreSQL cluster ran all eight migrations and the expanded department/project/module suite passed **98/98**. The source Operations database was read-only; its four records, four vehicle documents, and zero memberships were unchanged.
-- A production-build browser smoke test signed in to the isolated database, opened Procurement and Finance, rendered the request form, and created a finance request with its audit history.
-- A fresh loopback-only PostgreSQL test database ran all nine migrations and the expanded department/project/workflow suite passed **125/125**. It covered project task, diary, report, and issue lifecycles, invalid payloads, audit history, department membership and executive read-only scoping, as well as the existing 98 API cases.
-- A new fresh loopback-only PostgreSQL cluster ran all nine migrations and the expanded suite passed **129/129**, including Operations, finance-only, executive read-all, and unassigned-user dashboard authorization checks. The unauthenticated boundary suite passed **7/7** against the current production build. The isolated database, document directory, and cluster were removed; `fv_operations` was not modified.
-- A fresh loopback test database ran all ten migrations and the expanded suite passed **149/149**. An isolated upgrade test confirmed the two intended `OPS_BD_LEAD` grants, no lead grants to `BOARD_EXECUTIVE`, and no user memberships. The final production-build browser test created and edited a test lead and verified its status and before/after audit history.
-- The production build and notification/administration placeholder browser checks passed on a separate loopback test server. After the currency fix, a second production build passed and the isolated authorization/workflow suite passed **158/158**, including exact decimal persistence, invalid precision, and the maximum amount. All ten migrations were applied only to a new isolated test database.
-- A further isolated production build and end-to-end suite passed **162/162**, including approval-note validation and procurement/finance audit persistence. A browser test approved an isolated payment and displayed the saved note in its audit history; unauthenticated boundaries passed **9/9**. Operational migrations and memberships remain untouched.
-- The supplier migration was applied only to a fresh isolated database. The production build passed, the expanded isolated suite passed **176/176**, unauthenticated checks passed **11/11**, and a browser test created and edited an isolated supplier and verified its audit history.
-- The purchase-order migration was applied only to a fresh isolated database. The production build passed; the expanded suite passed **190/190**, unauthenticated checks passed **13/13**, and an isolated browser test created an order with a priced line and creation audit. The build preceded the final informational wording changes.
-- The production build after the variance form reset passed. An isolated suite passed **205/205**, including legacy-order guards at submission and approval.
-- Supplier delivery was built and tested only in isolation. The suite passed **216/216**, and unauthenticated checks passed **15/15**. A browser session scheduled a delivery and displayed its history.
-- Goods receipts were built and tested only in isolation. The production build passed, the suite passed **227/227**, and unauthenticated checks passed **16/16**. A browser session recorded a receipt and saw the outstanding quantity update. Invoice matching and finance handover remain unimplemented.
-- Receipt corrections passed a production build, **234/234** isolated integration checks and **17/17** unauthenticated checks. An isolated browser approver saved a correction and saw the audit entry. The correction migration was applied only to the isolated database.
-- Receipt reversal and line additions/removals passed a production build and **241/241** isolated integration checks. An isolated browser reversal restored outstanding quantities and displayed the audit entry. The reversal migration was applied only to isolated databases.
-- A private password-protected loopback recovery cluster restored an operational database backup: all 15 tables matched by count and hash, and all four document files were copied and SHA-256 verified. All three pending migrations succeeded on that restored copy; selected existing business/user/membership data remained unchanged and the two intended lead permissions were added. A second isolated restore recreated the owner as a non-login role and verified source-equivalent database, public-schema, and public-relation ownership and ACLs. The original database was queried read-only. The backup was not coordinated under a write freeze; cluster-wide credentials, role memberships, other global privileges, and application configuration were not recovered or tested. A fresh coordinated backup and complete recovery procedure remain required before operational migration. Rehearsal services and files remain in place.
-- A production-build browser smoke test signed in with an isolated Operations test account, created a project task through the Tasks and Assignments UI, and verified the resulting detail and audit history.
-- Upload request bodies are bounded to 10 MB plus 64 KB of multipart overhead before parsing. The file itself is still independently limited to 10 MB.
-- The new department migration was generated by a read-only schema diff, reviewed, and applied to the local database. Aggregate verification confirmed four records and four vehicle documents in Operations and zero user memberships.
-- A local-only membership assignment script is available; no account mappings have been created.
-- After the department-scope code changes, Prisma validation, client generation, typecheck, and production build passed. The unauthenticated API suite passed 6/6, the post-migration records role matrix passed 13/13, and the database health route returned HTTP 200.
+| Module | Pages | Implementation |
+| --- | --- | --- |
+| Operations | Dashboard, Operational Records | Generic records |
+| Business Development | Leads and Contacts; Opportunities, Tenders, Proposals | Dedicated leads register; register engine |
+| Projects and Construction | Projects, Tasks, Site Diary, Site Reports, Issues | Dedicated project and work-item workflows |
+| Procurement | Purchase Requests, Purchase Orders, Goods Receipt, Vendor Register; Supplier Quotations, Quotation Comparisons | Dedicated workflows including deliveries, receipts, invoices, verification and Finance handover; register engine |
+| Finance and Approvals | Payment Requests, Approvals, Reconciliation | Dedicated workflow; receives verified supplier invoices automatically |
+| Inventory and Stores | Stock Overview, Items and Materials, Material Requests, Stock Issues, Stock Transfers, Stock Counts | Append-only stock ledger |
+| HR | Leave Requests; Employee Directory, Onboarding, Offboarding, HR Documents, Facilities | Dedicated workflow; register engine |
+| Logistics and Assets | Vehicle Maintenance, vehicle compliance documents; Vehicles, Drivers, Trip Requests, Trip Assignments, Trip Reports | Dedicated workflow and documents; register engine |
+| HSE and Incidents | Incidents, Corrective Actions; Inspections, Toolbox Talks, Drugs and Infirmary, HSE Reports | Dedicated workflow; register engine |
+| Documents and Forms | Document Register, File Repository, Forms, Form Submissions, Document Requests | Register engine with attachments |
+| Administration | Users, Departments, Roles; My account | Dedicated admin APIs |
 
-## Current product surface
+## Building blocks
 
-- `app/page.tsx` protects the operations home with a server-side session check.
-- Better Auth is backed by PostgreSQL through Prisma.
-- `OperationalRecord` and `AuditEvent` provide generic records and audit-event storage.
-- `DepartmentWorkflow` stores the five new module workflow types with module-specific validated details.
-- `ProjectWorkItem` stores project tasks, site diaries, site reports, and issues with structured fields and type-specific lifecycle status.
-- `BusinessLead` stores structured lead/contact details, follow-up, department, lifecycle status, and edit version. The register currently lists up to 200 recent leads.
-- `DepartmentWorkflow` data is separate by workflow kind; finance-wide reads are filtered to finance payments and do not expose other module records.
-- `VehicleDocument` stores document metadata; file bytes are held outside the web root in the absolute path configured by `FV_DOCUMENT_STORAGE_PATH`.
-- `/api/records` supports permission-checked, department-scoped reads, creation, and updates.
-- `/api/projects` and `/api/projects/[id]` provide the project register with department scoping, validation, lifecycle status changes, and audit history.
-- `/api/projects/[id]/work-items` and its detail route provide project task, site diary, site report, and issue workflows. Writes require both `projects.manage` and membership in the project's department; executive cross-department reads remain read-only.
-- Vehicle-document routes support permission-checked, department-scoped metadata reads, uploads, and downloads.
-- `/api/departments` returns only the signed-in user's department memberships and explicit global-read flags.
-- `/api/workflows` and `/api/workflows/[id]` provide scoped request listing, creation, details, approval, status transitions, reconciliation, and audit history.
-- `/api/dashboard` returns only permission-authorized, department-scoped reporting aggregates; `components/workspaces/dashboard-workspace.tsx` renders those live counts for the company and module dashboards.
-- `/api/business-leads` and `/api/business-leads/[id]` provide the scoped leads register and audit history. There is no cross-department lead read-all permission.
-- Implemented Project, department-workflow, and dashboard pages load persisted PostgreSQL data rather than sample content. Several other module pages remain navigation-only or use the generic operational-record surface and are not represented as completed workflows.
+- **Register engine** (`lib/registers`): one definition per page gives fields, statuses, transitions, permissions, guards, unique fields, cross-record references and attachments. One API and one screen serve all 24 register pages.
+- **Stock ledger** (`lib/inventory`): balances are the sum of immutable movements. A database trigger blocks edits and deletes. Item rows are locked during movements so stock cannot be overdrawn.
+- **Procure to pay**: requisition, purchase order, delivery, goods receipt, invoice matching, verification by a second person, then an automatic payment request in Finance.
+- **Administration**: accounts, roles, departments, password resets and deactivation, with safeguards that always leave an active System Administrator.
 
-## Production blockers and next steps
+## Verification
 
-1. **Assign staff only after approval.** The proposed Operations membership is awaiting explicit approval. Populate the ignored `prisma/department-memberships.local.json` manifest only with approved `{ "email", "departmentCode" }` mappings and run `node .\scripts\db\assign-departments.cjs`. The script adds only listed memberships and does not revoke or infer assignments. Deploy the department migration to any other target database before starting the department-aware application there.
-2. **Deploy the eleven pending migrations deliberately.** They have been tested in isolated databases but remain pending on `fv_operations`. Do not deploy them there without a coordinated write freeze and verified database-and-files backup and cluster-wide recovery procedure. The business-lead migration changes permissions on `OPS_BD_LEAD`; review the effect before deployment.
-3. **Approve Operations membership explicitly.** The database currently has one non-test account and 13 test accounts; no memberships exist. Present the candidate account's role permissions and the exact existing records/documents in the approval request. Do not assign anyone until the mapping is explicitly approved.
-4. **Configure upload ingress limits.** The route caps multipart bodies before parsing; a reverse proxy should independently enforce a compatible request-body limit.
-5. **Operationalize deployment.** Rehearse private backups and restores, configure HTTPS and canonical auth origins, and decide how the Windows deployment will manage the app process, logs, health checks, and document-storage permissions.
+| Suite | Result |
+| --- | --- |
+| `test-unauthenticated-boundaries.cjs` | 18/18 |
+| `test-registers.cjs` | 40/40 |
+| `test-admin.cjs` | 29/29 |
+| `test-inventory.cjs` | 37/37 |
+| `test-invoices.cjs` | 21/21 |
+| `test-department-isolation.cjs` (original integration suite) | 254/254 |
 
-## Repository state
+All new API routes return 401 without a session. `tsc --noEmit` and `next build` pass.
 
-The `feature/authentication` worktree contains substantial pre-existing uncommitted authentication/RBAC changes, snapshots, and a staged deletion. These were preserved. Do not treat the whole diff as newly produced in this audit, and do not discard it without explicit review. No commit or pull request was created.
+## Before go-live
 
-## Readiness decision
+1. **Production database.** Provision PostgreSQL (for example Nobus managed PostgreSQL), apply every migration with `pnpm db:migrate`, then run `pnpm db:create-admin` and `pnpm db:seed-rbac`.
+2. **Existing `fv_operations` data.** It is 15 migrations behind. Take a coordinated backup of the database and the document folder under a write freeze before migrating it, or start the production database fresh.
+3. **Hosting.** Run the app behind HTTPS with a reverse proxy that caps request bodies at about 11 MB. Set `BETTER_AUTH_URL` to the public origin.
+4. **Document storage.** `FV_DOCUMENT_STORAGE_PATH` must be a persistent, backed-up directory outside the web root.
+5. **Logo.** The sidebar logo is still loaded from Vercel Blob storage. Copy it into `public/` and update `components/operations-client.tsx`.
+6. **People.** Create departments and accounts from Administration and assign each person their roles and departments.
+7. **Backups.** Schedule database dumps and document-folder backups, and rehearse a restore.
 
-**Not ready for production use with real operational or personal data.** Business Development, inventory/stores, trip operations, central document management, and user/role/department administration remain incomplete. Approved department memberships, safe migration deployment, backup/restore verification, broader browser tests, and Windows deployment operations are also outstanding.
+## Known limits
+
+- Unique register fields (staff ID, plate number and similar) are enforced in the application under a lock, not by a database constraint.
+- Register pages list the latest 500 records per register. Add paging if a register grows past that.
+- Notifications and email (including self-service password reset by email) are not implemented. Administrators reset passwords from Administration.
+- Stock receipts are recorded in Inventory and are not created automatically from procurement goods receipts.

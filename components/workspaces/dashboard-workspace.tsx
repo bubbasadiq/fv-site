@@ -185,11 +185,7 @@ export default function DashboardWorkspace({
     <section className="dashboard-report" aria-label="Management reporting">
       <div className="module-toolbar">
         <div>
-          <p className="eyebrow">
-            {moduleLabel ? `${moduleLabel} / Dashboard` : "Management reporting"}
-          </p>
           <h2>{moduleLabel ? `${moduleLabel} snapshot` : "Live operational snapshot"}</h2>
-          <p>Counts include only records in your role-authorized department scope.</p>
         </div>
       </div>
 

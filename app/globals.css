@@ -205,3 +205,14 @@ button.profile-row:hover { background: rgb(255 255 255 / 8%); }
 .invoice-discrepancy { color: var(--orange); }
 .invoice-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .invoice-actions input { flex: 1; min-width: 200px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; }
+.form-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+
+/* Cards: reference and department sit below the content, never above the title. */
+.record-card { display: flex; flex-direction: column; align-items: flex-start; }
+.record-card .badge { order: 0; margin-bottom: 10px; }
+.record-card h3 { order: 1; }
+.record-card p { order: 2; }
+.record-card small { order: 3; }
+.record-card .record-id { order: 4; margin: 10px 0 0; }
+.admin-actions .secondary-button { display: inline-flex; flex-direction: row; align-items: center; gap: 5px; white-space: nowrap; }
+.admin-actions .secondary-button svg { width: 13px; height: 13px; }

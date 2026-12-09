@@ -535,12 +535,7 @@ export default function ProjectWorkWorkspace({
       </button>
       <section className="module-hero">
         <div>
-          <p className="eyebrow">Projects &amp; Construction / {LABELS[type]}</p>
           <h1>{LABELS[type]}</h1>
-          <p className="subheading">
-            Project-scoped records, controlled status changes, and a complete
-            audit trail.
-          </p>
         </div>
         {canManageForProject && !selectedItem && (
           <button
@@ -572,7 +567,7 @@ export default function ProjectWorkWorkspace({
             >
               {projects.map((project) => (
                 <option key={project.id} value={project.id}>
-                  {project.code} — {project.name} ({project.department.name})
+                  {project.code}, {project.name} ({project.department.name})
                 </option>
               ))}
             </select>
@@ -595,8 +590,7 @@ export default function ProjectWorkWorkspace({
         <form className="workflow-panel" onSubmit={createWorkItem}>
           <div className="workflow-head">
             <div>
-              <p className="eyebrow">{selectedProject.code}</p>
-              <h2>New {LABELS[type].toLowerCase()} entry</h2>
+              <h2>New {LABELS[type].toLowerCase()} entry for {selectedProject.code}</h2>
             </div>
             <button
               className="icon-button"
@@ -838,14 +832,15 @@ export default function ProjectWorkWorkspace({
         <section className="detail-panel">
           <div className="detail-head">
             <div>
-              <p className="eyebrow">
-                {selectedProject?.code} / {selectedItem.type.replaceAll("_", " ")}
-              </p>
               <h2>{selectedItem.title}</h2>
             </div>
             <span className="badge blue">{statusLabel(selectedItem.status)}</span>
           </div>
           <div className="detail-columns">
+            <div>
+              <span>Project</span>
+              <strong>{selectedProject?.code ?? "Not available"}</strong>
+            </div>
             <div>
               <span>Recorded</span>
               <strong>{formatDate(selectedItem.createdAt)}</strong>
@@ -956,7 +951,7 @@ export default function ProjectWorkWorkspace({
                 <li key={event.id}>
                   <strong>{event.summary || event.action}</strong>
                   <p>
-                    {event.actorLabel || "System"} ·{" "}
+                    {event.actorLabel || "System"},{" "}
                     {new Date(event.createdAt).toLocaleString()}
                   </p>
                   {event.changes && (
@@ -966,7 +961,7 @@ export default function ProjectWorkWorkspace({
                           ([field, change]) =>
                             `${field}: ${JSON.stringify(change)}`,
                         )
-                        .join(" · ")}
+                        .join(", ")}
                     </small>
                   )}
                 </li>

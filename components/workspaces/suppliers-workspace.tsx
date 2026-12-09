@@ -96,7 +96,7 @@ export default function SuppliersWorkspace() {
   }
   return <div className="module-page">
     {selected && !mode && <button className="back-link" type="button" onClick={() => { setSelected(null); setMessage(""); }}><ArrowLeft /> Supplier register</button>}
-    <section className="module-hero"><div><p className="eyebrow">Procurement / Vendor Register</p><h1>{selected && !mode ? selected.name : "Supplier register"}</h1><p className="subheading">Department-scoped supplier contacts and audit history. Active suppliers can be selected on purchase orders in the same department.</p></div>
+    <section className="module-hero"><div><h1>{selected && !mode ? selected.name : "Supplier register"}</h1></div>
       {!selected && !mode && canManage && departments.length > 0 && <button className="primary-button" type="button" onClick={() => { setValues(empty); setMode("create"); setMessage(""); }}><Plus /> New supplier</button>}
       {selected && !mode && canManage && <button className="primary-button" type="button" onClick={() => edit(selected)}>Edit supplier</button>}
     </section>
@@ -117,7 +117,7 @@ export default function SuppliersWorkspace() {
     </form>}
     {loading ? <p role="status">Loading suppliers...</p> : selected && !mode ? <section className="detail-view">
       <div className="detail-columns"><div><span>Department</span><strong>{selected.department.name}</strong></div><div><span>Status</span><strong>{selected.active ? "Active" : "Inactive"}</strong></div><div><span>Contact</span><strong>{selected.contactName || "Not recorded"}</strong></div><div><span>Email</span><strong>{selected.contactEmail || "Not recorded"}</strong></div><div><span>Phone</span><strong>{selected.contactPhone || "Not recorded"}</strong></div><div><span>Notes</span><strong>{selected.notes || "Not recorded"}</strong></div></div>
-      <div className="workflow-panel"><h3>Audit history</h3>{history.length ? <ol>{history.map((event) => <li key={event.id}><strong>{event.action}</strong> · {event.actorLabel || "Former user"} · {new Date(event.createdAt).toLocaleString()}<pre>{JSON.stringify(event.changes, null, 2)}</pre></li>)}</ol> : <p>No audit history.</p>}</div>
-    </section> : !mode && <div className="record-grid">{list.map((item) => <button type="button" className="record-card" key={item.id} onClick={() => void loadDetail(item.id).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Supplier could not be loaded."))}><span>{item.department.name} · {item.active ? "Active" : "Inactive"}</span><h3>{item.name}</h3><p>{item.contactEmail || item.contactPhone}</p></button>)}{list.length === 0 && <p>No suppliers available in your departments.</p>}</div>}
+      <div className="workflow-panel"><h3>Audit history</h3>{history.length ? <ol>{history.map((event) => <li key={event.id}><strong>{event.action}</strong>, {event.actorLabel || "Former user"}, {new Date(event.createdAt).toLocaleString()}<pre>{JSON.stringify(event.changes, null, 2)}</pre></li>)}</ol> : <p>No audit history.</p>}</div>
+    </section> : !mode && <div className="record-grid">{list.map((item) => <button type="button" className="record-card" key={item.id} onClick={() => void loadDetail(item.id).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Supplier could not be loaded."))}><span>{item.department.name}, {item.active ? "Active" : "Inactive"}</span><h3>{item.name}</h3><p>{item.contactEmail || item.contactPhone}</p></button>)}{list.length === 0 && <p>No suppliers available in your departments.</p>}</div>}
   </div>;
 }

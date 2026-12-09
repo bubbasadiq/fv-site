@@ -2,6 +2,7 @@ import "server-only";
 
 import { getScopedDepartmentIds, getUserDepartments } from "@/lib/department-access";
 import { hasPermission } from "@/lib/permissions";
+import type { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { RegisterDef, TransitionDef } from "./types";
 import { refFields } from "./validation";
@@ -95,6 +96,36 @@ export async function verifyRefs(
     if (!target) return `${field.label} must be a record in the same department.`;
   }
   return null;
+}
+
+/**
+ * Enforces fields marked unique across the whole register, ignoring case.
+ * Callers hold a register-level advisory lock so two writers cannot race.
+ */
+export async function verifyUnique(
+  tx: Prisma.TransactionClient,
+  def: RegisterDef,
+  data: Record<string, string | number>,
+  excludeId?: string,
+): Promise<string | null> {
+  for (const field of def.fields.filter((item) => item.unique)) {
+    const value = data[field.key];
+    if (value === undefined) continue;
+    const clash = await tx.$queryRaw<{ reference: string }[]>`
+      SELECT reference FROM "RegisterEntry"
+      WHERE "registerKey" = ${def.key}
+        AND lower(data->>${field.key}) = lower(${String(value)})
+        AND (${excludeId ?? null}::uuid IS NULL OR id <> ${excludeId ?? null}::uuid)
+      LIMIT 1`;
+    if (clash.length) return `${field.label} ${value} is already used by ${clash[0].reference}.`;
+  }
+  return null;
+}
+
+/** Serialises writes to one register when it has unique fields. */
+export async function lockRegister(tx: Prisma.TransactionClient, def: RegisterDef): Promise<void> {
+  if (!def.fields.some((field) => field.unique)) return;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`register:${def.key}`}))`;
 }
 
 /** Maps referenced entry ids to "REFERENCE, title" labels for display. */

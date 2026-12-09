@@ -8,9 +8,11 @@ import {
   canPerformTransition,
   ENTRY_SELECT,
   getRegisterAccess,
+  lockRegister,
   NO_STORE,
   resolveRefLabels,
   verifyRefs,
+  verifyUnique,
 } from "@/lib/registers/server";
 import { isObject, parseEntryInput, UUID_PATTERN } from "@/lib/registers/validation";
 
@@ -106,6 +108,9 @@ export async function PATCH(request: Request, context: Context) {
       if (refError) return NextResponse.json({ error: refError }, { status: 400 });
 
       const saved = await prisma.$transaction(async (tx) => {
+        await lockRegister(tx, def);
+        const duplicate = await verifyUnique(tx, def, parsed.value.data, entry.id);
+        if (duplicate) throw new Conflict(duplicate);
         const changed = await tx.registerEntry.updateMany({
           where: { id: entry.id, version, status: entry.status },
           data: { title: parsed.value.title, data: parsed.value.data, version: { increment: 1 } },

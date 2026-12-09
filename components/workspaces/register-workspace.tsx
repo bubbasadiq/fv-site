@@ -147,7 +147,6 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
       <section className="module-hero">
         <div>
           <h1>{def.page}</h1>
-          <p className="subheading">{def.description}</p>
         </div>
         {mode === "list" && canCreate && (
           <button className="primary-button" onClick={() => { setMode("create"); setMessage(""); }}>
@@ -528,11 +527,14 @@ function EntryDetail({
       <div className="detail-head">
         <div>
           <h2>{entry.title}</h2>
-          <p>{entry.reference}, {entry.department.name}, created by {entry.createdBy?.name || "a former user"} on {formatDate(entry.createdAt)}</p>
         </div>
         <span className={`badge ${statusTone(entry.status)}`}>{statusLabel(def, entry.status)}</span>
       </div>
       <div className="detail-columns">
+        <div><span>Reference</span><strong>{entry.reference}</strong></div>
+        <div><span>Department</span><strong>{entry.department.name}</strong></div>
+        <div><span>Created by</span><strong>{entry.createdBy?.name || "Former user"}</strong></div>
+        <div><span>Created</span><strong>{formatDate(entry.createdAt)}</strong></div>
         {def.fields.map((field) => (
           <div key={field.key} className={field.type === "textarea" ? "wide" : undefined}>
             <span>{field.label}</span>

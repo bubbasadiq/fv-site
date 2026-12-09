@@ -26,6 +26,8 @@ export type FieldDef = {
   max?: number;
   /** text and textarea maximum length. */
   maxLength?: number;
+  /** No two records in this register may share this value (case-insensitive). */
+  unique?: boolean;
   /** ref: key of the register whose entries this field points to. */
   ref?: string;
   wide?: boolean;

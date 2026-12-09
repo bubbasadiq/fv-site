@@ -29,16 +29,19 @@ lib/
   prisma.ts                Prisma client singleton
   permissions.ts           Role permission checks
   department-access.ts     Department membership and scoping
+  registers/               Register engine: page definitions, validation, access rules
+  inventory/               Stock ledger services and material request rules
   validation/              Input validation and lifecycle rules per domain
   procurement/             Procurement business logic (invoice matching)
-  storage/                 Private document storage
+  storage/                 Private document storage and multipart handling
+  admin.ts                 Administration helpers
 prisma/
   schema.prisma            Data model
   migrations/              Ordered SQL migrations
   seed-rbac.cjs            Role and permission seed
 scripts/
-  db/                      Account provisioning, department assignment, RBAC inspection
-  tests/                   API boundary, role matrix and integration suites
+  db/                      First admin account, department assignment, RBAC inspection
+  tests/                   Test accounts, API boundary, feature and integration suites
 docs/                      Architecture, security, testing, deployment, user guide
 ```
 
@@ -54,6 +57,8 @@ pnpm install --frozen-lockfile
 cp .env.example .env        # then fill in the values
 pnpm db:generate
 pnpm db:migrate              # only against a database you intend to migrate
+pnpm db:create-admin         # first time only, with ADMIN_EMAIL and ADMIN_NAME set
+pnpm db:seed-rbac            # first time only, with ADMIN_EMAIL set
 pnpm dev
 ```
 
@@ -68,12 +73,20 @@ pnpm dev
 | `pnpm db:validate` | Validate the Prisma schema |
 | `pnpm db:status` | Show pending migrations |
 | `pnpm db:migrate` | Apply pending migrations |
+| `pnpm db:create-admin` | Create the first administrator on a new database |
+| `pnpm db:seed-rbac` | Create roles and permissions and make the administrator a System Administrator |
 | `pnpm test:unauth` | Unauthenticated API boundary checks |
 | `pnpm test:records` | Records read permission matrix |
 | `pnpm test:rbac` | Role permission matrix |
+| `pnpm test:seed` | Local test accounts, one per role (localhost only) |
+| `pnpm test:registers`, `test:admin`, `test:inventory`, `test:invoices` | Feature suites |
 | `pnpm test:integration` | Full department and workflow suite on an isolated database |
 
 Read [docs/TESTING.md](docs/TESTING.md) before running any test suite. The integration suite refuses to run against anything except a fresh loopback test database.
+
+## Adding a page
+
+Most pages are registers. Add a definition to `lib/registers/definitions.ts` with the module and page names used in the navigation, its fields, statuses, transitions and permission codes. The API, screen, validation, audit trail and attachments come from the engine. Write dedicated code only when a page needs logic the engine does not cover, as Inventory does.
 
 ## Working rules
 

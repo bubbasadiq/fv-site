@@ -15,7 +15,14 @@
     "test:unauth": "node scripts/tests/test-unauthenticated-boundaries.cjs",
     "test:records": "node scripts/tests/test-records-read.cjs",
     "test:rbac": "node scripts/tests/test-rbac-api.cjs",
-    "test:integration": "node scripts/tests/test-department-isolation.cjs"
+    "test:integration": "node scripts/tests/test-department-isolation.cjs",
+    "db:create-admin": "node scripts/db/create-admin.cjs",
+    "db:seed-rbac": "node prisma/seed-rbac.cjs",
+    "test:seed": "node scripts/tests/seed-test-accounts.cjs",
+    "test:registers": "node scripts/tests/test-registers.cjs",
+    "test:admin": "node scripts/tests/test-admin.cjs",
+    "test:inventory": "node scripts/tests/test-inventory.cjs",
+    "test:invoices": "node scripts/tests/test-invoices.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -376,11 +376,7 @@ export default function ProjectsWorkspace() {
       </button>
       <section className="module-hero">
         <div>
-          <p className="eyebrow">Projects &amp; Construction / Projects</p>
           <h1>Projects</h1>
-          <p className="subheading">
-            Register projects, track delivery status, and review project history.
-          </p>
         </div>
         {canManage && departments.length > 0 && !selected && (
           <button
@@ -419,7 +415,6 @@ export default function ProjectsWorkspace() {
         <form className="workflow-panel" onSubmit={createProject}>
           <div className="workflow-head">
             <div>
-              <p className="eyebrow">Project setup</p>
               <h2>Register a project</h2>
             </div>
             <button
@@ -523,15 +518,21 @@ export default function ProjectsWorkspace() {
         <section className="detail-panel" aria-label="Project details">
           <div className="detail-head">
             <div>
-              <p className="eyebrow">{selected.code} / {selected.department.name}</p>
-              <h2>{selected.name}</h2>
-              <p>{selected.clientName || "No client recorded"}</p>
-            </div>
+              <h2>{selected.name} ({selected.code})</h2>
+                          </div>
             <span className={`badge ${statusTone(selected.status)}`}>
               {STATUS_LABELS[selected.status]}
             </span>
           </div>
           <div className="detail-columns">
+            <div>
+              <span>Client</span>
+              <strong>{selected.clientName || "Not recorded"}</strong>
+            </div>
+            <div>
+              <span>Department</span>
+              <strong>{selected.department.name}</strong>
+            </div>
             <div>
               <span>Site location</span>
               <strong>{selected.siteLocation || "Not recorded"}</strong>
@@ -665,7 +666,7 @@ export default function ProjectsWorkspace() {
                 <li key={event.id}>
                   <strong>{event.summary || event.action}</strong>
                   <p>
-                    {event.actorLabel || "System"} ·{" "}
+                    {event.actorLabel || "System"},{" "}
                     {new Date(event.createdAt).toLocaleString()}
                   </p>
                   {event.changes && (
@@ -675,7 +676,7 @@ export default function ProjectsWorkspace() {
                           ([field, change]) =>
                             `${field}: ${JSON.stringify(change)}`,
                         )
-                        .join(" · ")}
+                        .join(", ")}
                     </small>
                   )}
                 </li>
@@ -722,7 +723,7 @@ export default function ProjectsWorkspace() {
                 }}
                 type="button"
               >
-                <span className="record-id">{project.code} · {project.department.name}</span>
+                <span className="record-id">{project.code}, {project.department.name}</span>
                 <span className={`badge ${statusTone(project.status)}`}>
                   {STATUS_LABELS[project.status]}
                 </span>
