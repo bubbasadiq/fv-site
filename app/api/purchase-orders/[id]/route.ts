@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
 type Context = { params: Promise<{ id: string }> };
 class OrderConflict extends Error {}
-const include = { supplier: { select: { name: true } }, department: { select: { name: true } }, requisition: { select: { reference: true, amount: true, currency: true } }, lines: { orderBy: { position: "asc" as const } }, deliveries: { orderBy: [{ createdAt: "desc" as const }, { id: "asc" as const }] }, receipts: { include: { lines: true }, orderBy: [{ createdAt: "desc" as const }, { id: "asc" as const }] }, invoices: { include: { lines: true }, orderBy: [{ createdAt: "desc" as const }, { id: "asc" as const }] } };
+const include = { supplier: { select: { name: true } }, department: { select: { name: true } }, requisition: { select: { reference: true, amount: true, currency: true } }, lines: { orderBy: { position: "asc" as const } }, deliveries: { orderBy: [{ createdAt: "desc" as const }, { id: "asc" as const }] }, receipts: { include: { lines: true }, orderBy: [{ createdAt: "desc" as const }, { id: "asc" as const }] }, invoices: { include: { lines: true, createdBy: { select: { name: true } }, decidedBy: { select: { name: true } }, paymentWorkflow: { select: { reference: true, status: true } } }, orderBy: [{ createdAt: "desc" as const }, { id: "asc" as const }] } };
 
 export async function GET(request: Request, context: Context) {
   try {
