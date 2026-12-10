@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, Check, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, FileUp, Plus, Trash2, X } from "lucide-react";
 import { usePageIntent } from "@/lib/ui/intents";
+import StockImport from "@/components/workspaces/stock-import";
 
 type Department = { id: string; name: string };
 type Location = { id: string; code: string; name: string; site: string | null; active: boolean; departmentId: string };
@@ -114,6 +115,13 @@ function blockReason(data: Overview, allowed: boolean, roleReason: string): stri
   return allowed ? null : roleReason;
 }
 
+function importReason(data: Overview): string | null {
+  const blocked = blockReason(data, data.capabilities.canManage, "Only stores staff can import stock.");
+  if (blocked) return blocked;
+  const memberStores = data.locations.filter((location) => location.active && data.departments.some((department) => department.id === location.departmentId));
+  return memberStores.length ? null : "Add a store under Items and Materials first.";
+}
+
 /** A button that stays visible when unavailable, with the reason underneath. */
 function GatedButton({ reason, className = "primary-button", onClick, children }: { reason: string | null; className?: string; onClick: () => void; children: ReactNode }) {
   return (
@@ -134,6 +142,7 @@ function OverviewPage({ data, reload, notify }: PageProps) {
   const [query, setQuery] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
   const [receiving, setReceiving] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const locations = useMemo(() => new Map(data.locations.map((location) => [location.id, location])), [data.locations]);
   const active = data.items.filter((item) => item.active);
@@ -150,14 +159,21 @@ function OverviewPage({ data, reload, notify }: PageProps) {
         <div className="metric-card"><span><small>Stock value</small><strong>{[...values.entries()].map(([currency, value]) => `${currency} ${MONEY.format(value)}`).join(", ") || "Not costed"}</strong></span></div>
         <div className="metric-card"><span><small>Open stores</small><strong>{data.locations.filter((location) => location.active).length}</strong></span></div>
       </section>
-      {receiving ? (
+      {importing ? (
+        <StockImport
+          stores={data.locations.filter((location) => location.active && data.capabilities.canManage && data.departments.some((department) => department.id === location.departmentId))}
+          onCancel={() => setImporting(false)}
+          onDone={async (message) => { setImporting(false); notify(message); await reload(); }}
+        />
+      ) : receiving ? (
         <MovementForm kind="RECEIPT" data={data} onCancel={() => setReceiving(false)} onSaved={async (reference) => { setReceiving(false); notify(`Stock received, ${reference}.`); await reload(); }} />
       ) : (
         <div className="module-toolbar">
-          <div><h2>Stock on hand</h2><p>Balances are calculated from every receipt, issue, transfer and adjustment.</p></div>
+          <div><h2>Stock on hand</h2></div>
           <div className="filter-row">
             <label className="filter-select">Search<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Code or name" /></label>
             <button className={lowOnly ? "filter active" : "filter"} onClick={() => setLowOnly((value) => !value)}>Reorder needed</button>
+            <GatedButton className="secondary-button" reason={importReason(data)} onClick={() => setImporting(true)}><FileUp /> Import from Excel</GatedButton>
             <GatedButton reason={blockReason(data, data.capabilities.canManage, "Only stores staff can receive stock.")} onClick={() => setReceiving(true)}><Plus /> Receive stock</GatedButton>
           </div>
         </div>
