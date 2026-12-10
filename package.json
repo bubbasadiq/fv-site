@@ -25,7 +25,8 @@
     "test:invoices": "node scripts/tests/test-invoices.cjs",
     "db:check": "node scripts/db/check-migrations.mjs",
     "test:actions": "node scripts/tests/test-actions.cjs",
-    "test:stock-import": "node scripts/tests/test-stock-import.cjs"
+    "test:stock-import": "node scripts/tests/test-stock-import.cjs",
+    "test:navigation": "node scripts/tests/test-navigation.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -14,6 +14,34 @@ export type CreatableKind = {
 };
 
 // Pages with dedicated code (not registers), with the permission that creates on them.
+/**
+ * Permission needed to open each sidebar page (any one is enough). Register
+ * pages use their register's read permission. A module's Dashboard shows when
+ * at least one of its other pages does.
+ */
+const PAGE_ACCESS: Record<string, Record<string, string[]>> = {
+  Operations: { "Operational Records": ["records.read"] },
+  "Business Development": { "Leads and Contacts": ["business.leads.read"] },
+  "Projects & Construction": {
+    Projects: ["projects.read"], "Tasks and Assignments": ["projects.read"], "Site Diary": ["projects.read"],
+    "Site Reports": ["projects.read"], "Issues and Corrective Actions": ["projects.read"],
+  },
+  Procurement: {
+    "Purchase Requests": ["procurement.read"], "Purchase Orders": ["procurement.read"],
+    "Goods Receipt": ["procurement.read"], "Vendor Register": ["procurement.read"],
+  },
+  "Finance & Approvals": { "Payment Requests": ["finance.records.read"], Approvals: ["finance.records.read"], Reconciliation: ["finance.records.read"] },
+  "Inventory & Stores": {
+    "Stock Overview": ["inventory.read"], "Items and Materials": ["inventory.read"], "Material Requests": ["inventory.read"],
+    "Stock Issues": ["inventory.read"], "Stock Transfers": ["inventory.read"], "Stock Counts": ["inventory.read"],
+  },
+  HR: { "Leave Requests": ["hr.records.read"] },
+  "Logistics & Assets": { "Vehicle Maintenance": ["logistics.records.read"] },
+  "HSE & Incidents": { "Incidents and Hazards": ["hse.records.manage"], "Corrective Actions": ["hse.records.manage"] },
+};
+
+export type NavModule = { module: string; pages: string[] };
+
 const DEDICATED: { module: string; page: string; label: string; permission: string }[] = [
   { module: "Business Development", page: "Leads and Contacts", label: "Lead or contact", permission: "business.leads.manage" },
   { module: "Projects & Construction", page: "Projects", label: "Project", permission: "projects.manage" },
@@ -44,6 +72,18 @@ export async function getCapabilities(userId: string) {
     if (noDepartment) return "You are not in a department yet. Ask an administrator to add you to one.";
     return null;
   };
+  // Without a department a user sees nothing unless a role grants company-wide reading.
+  const reachesData = !noDepartment || [...permissions].some((code) => code.endsWith(".read.all"));
+  const access = new Map<string, Set<string>>();
+  const grant = (module: string, page: string) => access.set(module, (access.get(module) ?? new Set()).add(page));
+  if (reachesData) {
+    for (const [module, pages] of Object.entries(PAGE_ACCESS)) {
+      for (const [page, codes] of Object.entries(pages)) if (codes.some((code) => permissions.has(code))) grant(module, page);
+    }
+    for (const def of REGISTERS) if (permissions.has(def.permissions.read)) grant(def.module, def.page);
+  }
+  const navigation: NavModule[] = [...access.entries()].map(([module, pages]) => ({ module, pages: ["Dashboard", ...pages] }));
+
   const creatable: CreatableKind[] = [
     ...REGISTERS.map((def) => {
       const reason = decide(def.permissions.create, def.page, def.managersCanCreate ? def.permissions.manage : undefined);
@@ -59,5 +99,6 @@ export async function getCapabilities(userId: string) {
     departments: departments.map((department) => ({ id: department.id, name: department.name })),
     permissions: [...permissions].sort(),
     creatable,
+    navigation,
   };
 }

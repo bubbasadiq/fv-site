@@ -416,3 +416,4 @@ button:disabled, .primary-button:disabled, .secondary-button:disabled { cursor: 
 .secondary-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; }
 .secondary-button svg { width: 15px; height: 15px; flex: 0 0 auto; }
 .filter-row { align-items: center; }
+.no-access-back { margin-top: 16px; }
