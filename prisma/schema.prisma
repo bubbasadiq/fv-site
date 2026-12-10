@@ -138,6 +138,12 @@ model SupplierInvoice {
   createdByUserId String?
   createdBy       User?                 @relation("SupplierInvoiceCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
   createdAt       DateTime              @default(now()) @db.Timestamptz(6)
+  decidedByUserId String?
+  decidedBy       User?                 @relation("SupplierInvoiceDecider", fields: [decidedByUserId], references: [id], onDelete: SetNull)
+  decidedAt       DateTime?             @db.Timestamptz(6)
+  decisionNote    String?               @db.Text
+  paymentWorkflowId String?             @unique @db.Uuid
+  paymentWorkflow DepartmentWorkflow?   @relation(fields: [paymentWorkflowId], references: [id], onDelete: Restrict)
   lines           SupplierInvoiceLine[]
 
   @@unique([supplierId, invoiceNumber])
@@ -160,6 +166,8 @@ model SupplierInvoiceLine {
 enum SupplierInvoiceStatus {
   ON_HOLD
   AWAITING_REVIEW
+  VERIFIED
+  REJECTED
 }
 
 model GoodsReceipt {
@@ -361,6 +369,7 @@ model DepartmentWorkflow {
   createdAt       DateTime       @default(now()) @db.Timestamptz(6)
   updatedAt       DateTime       @updatedAt @db.Timestamptz(6)
   purchaseOrders  PurchaseOrder[]
+  supplierInvoice SupplierInvoice?
 
   @@unique([departmentId, workflowType, reference])
   @@index([departmentId, workflowType, status, createdAt])
@@ -440,6 +449,7 @@ model User {
   createdSupplierDeliveries SupplierDelivery[] @relation("SupplierDeliveryCreator")
   createdGoodsReceipts GoodsReceipt[] @relation("GoodsReceiptCreator")
   createdSupplierInvoices SupplierInvoice[] @relation("SupplierInvoiceCreator")
+  decidedSupplierInvoices SupplierInvoice[] @relation("SupplierInvoiceDecider")
   createdProjectWorkItems ProjectWorkItem[] @relation("ProjectWorkItemCreator")
   createdWorkflows  DepartmentWorkflow[] @relation("DepartmentWorkflowCreator")
   auditEvents      AuditEvent[]        @relation("AuditEventActor")

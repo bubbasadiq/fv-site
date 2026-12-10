@@ -195,3 +195,13 @@ button.profile-row:hover { background: rgb(255 255 255 / 8%); }
 .inv-count { width: 110px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; }
 .inv-variance { color: var(--orange); font-weight: 700; }
 @media (max-width: 760px) { .inv-line { grid-template-columns: 1fr 90px; } }
+
+/* Supplier invoices */
+.invoice-card { margin: 12px 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.invoice-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.invoice-head small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.invoice-card ul { margin: 10px 0; padding-left: 18px; font-size: 12px; }
+.invoice-card p { margin: 6px 0; font-size: 12px; }
+.invoice-discrepancy { color: var(--orange); }
+.invoice-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.invoice-actions input { flex: 1; min-width: 200px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; }
