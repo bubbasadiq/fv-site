@@ -29,7 +29,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         where: { id, status: "APPROVED", department: { members: { some: { userId: session.user.id } } } },
         include: { lines: { include: {
           receiptLines: { where: { receipt: { reversedAt: null } }, select: { accepted: true } },
-          invoiceLines: { select: { quantity: true } },
+          invoiceLines: { where: { invoice: { status: { not: "REJECTED" } } }, select: { quantity: true } },
         } } },
       });
       if (!order) throw new InvoiceConflict("Approved purchase order not found or access changed.");

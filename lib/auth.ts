@@ -15,6 +15,20 @@ export const auth = betterAuth({
     disableSignUp: true,
     minPasswordLength: 12,
   },
+  databaseHooks: {
+    session: {
+      create: {
+        // Deactivated accounts cannot start a session.
+        before: async (session) => {
+          const user = await prisma.user.findUnique({
+            where: { id: session.userId },
+            select: { active: true },
+          });
+          if (!user?.active) return false;
+        },
+      },
+    },
+  },
   advanced: {
     database: {
       generateId: "uuid",

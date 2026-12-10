@@ -22,6 +22,11 @@ model Department {
   workflows       DepartmentWorkflow[]
   vehicleDocuments VehicleDocument[]
   registerEntries  RegisterEntry[]
+  stockLocations   StockLocation[]
+  inventoryItems   InventoryItem[]
+  stockMovements   StockMovement[]
+  materialRequests MaterialRequest[]
+  stockCounts      StockCount[]
   createdAt        DateTime            @default(now()) @db.Timestamptz(6)
   updatedAt        DateTime            @updatedAt @db.Timestamptz(6)
 }
@@ -133,6 +138,12 @@ model SupplierInvoice {
   createdByUserId String?
   createdBy       User?                 @relation("SupplierInvoiceCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
   createdAt       DateTime              @default(now()) @db.Timestamptz(6)
+  decidedByUserId String?
+  decidedBy       User?                 @relation("SupplierInvoiceDecider", fields: [decidedByUserId], references: [id], onDelete: SetNull)
+  decidedAt       DateTime?             @db.Timestamptz(6)
+  decisionNote    String?               @db.Text
+  paymentWorkflowId String?             @unique @db.Uuid
+  paymentWorkflow DepartmentWorkflow?   @relation(fields: [paymentWorkflowId], references: [id], onDelete: Restrict)
   lines           SupplierInvoiceLine[]
 
   @@unique([supplierId, invoiceNumber])
@@ -155,6 +166,8 @@ model SupplierInvoiceLine {
 enum SupplierInvoiceStatus {
   ON_HOLD
   AWAITING_REVIEW
+  VERIFIED
+  REJECTED
 }
 
 model GoodsReceipt {
@@ -356,6 +369,7 @@ model DepartmentWorkflow {
   createdAt       DateTime       @default(now()) @db.Timestamptz(6)
   updatedAt       DateTime       @updatedAt @db.Timestamptz(6)
   purchaseOrders  PurchaseOrder[]
+  supplierInvoice SupplierInvoice?
 
   @@unique([departmentId, workflowType, reference])
   @@index([departmentId, workflowType, status, createdAt])
@@ -419,6 +433,8 @@ model User {
   email            String
   emailVerified    Boolean             @default(false)
   image            String?
+  /// Deactivated accounts cannot sign in. Managed from Administration.
+  active           Boolean             @default(true)
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
   sessions         Session[]
@@ -433,12 +449,18 @@ model User {
   createdSupplierDeliveries SupplierDelivery[] @relation("SupplierDeliveryCreator")
   createdGoodsReceipts GoodsReceipt[] @relation("GoodsReceiptCreator")
   createdSupplierInvoices SupplierInvoice[] @relation("SupplierInvoiceCreator")
+  decidedSupplierInvoices SupplierInvoice[] @relation("SupplierInvoiceDecider")
   createdProjectWorkItems ProjectWorkItem[] @relation("ProjectWorkItemCreator")
   createdWorkflows  DepartmentWorkflow[] @relation("DepartmentWorkflowCreator")
   auditEvents      AuditEvent[]        @relation("AuditEventActor")
   vehicleDocuments VehicleDocument[]   @relation("VehicleDocumentUploader")
   createdRegisterEntries RegisterEntry[] @relation("RegisterEntryCreator")
   registerAttachments RegisterAttachment[] @relation("RegisterAttachmentUploader")
+  createdStockMovements StockMovement[] @relation("StockMovementCreator")
+  createdMaterialRequests MaterialRequest[] @relation("MaterialRequestCreator")
+  approvedMaterialRequests MaterialRequest[] @relation("MaterialRequestApprover")
+  createdStockCounts StockCount[] @relation("StockCountCreator")
+  postedStockCounts StockCount[] @relation("StockCountPoster")
 
   @@unique([email])
   @@map("user")
@@ -601,4 +623,177 @@ model RegisterAttachment {
 
   @@index([entryId, createdAt])
   @@index([uploadedByUserId])
+}
+
+// Inventory and stores. Stock balances are never stored: they are the sum of
+// immutable StockMovement rows per item and location.
+model StockLocation {
+  id           String          @id @default(uuid()) @db.Uuid
+  departmentId String          @db.Uuid
+  department   Department      @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  code         String          @db.VarChar(30)
+  name         String          @db.VarChar(120)
+  site         String?         @db.VarChar(160)
+  active       Boolean         @default(true)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime        @updatedAt @db.Timestamptz(6)
+  movements    StockMovement[]
+  counts       StockCount[]
+
+  @@unique([departmentId, code])
+}
+
+model InventoryItem {
+  id            String                @id @default(uuid()) @db.Uuid
+  departmentId  String                @db.Uuid
+  department    Department            @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  code          String                @db.VarChar(40)
+  name          String                @db.VarChar(160)
+  category      String                @db.VarChar(40)
+  unit          String                @db.VarChar(20)
+  reorderLevel  Int                   @default(0)
+  unitCost      Decimal?              @db.Decimal(14, 2)
+  currency      String                @default("NGN") @db.Char(3)
+  active        Boolean               @default(true)
+  version       Int                   @default(1)
+  createdAt     DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime              @updatedAt @db.Timestamptz(6)
+  movements     StockMovement[]
+  requestLines  MaterialRequestLine[]
+  countLines    StockCountLine[]
+
+  @@unique([departmentId, code])
+  @@index([departmentId, active, name])
+}
+
+enum StockMovementType {
+  RECEIPT
+  ISSUE
+  TRANSFER_OUT
+  TRANSFER_IN
+  ADJUSTMENT
+}
+
+model StockMovement {
+  id                String            @id @default(uuid()) @db.Uuid
+  departmentId      String            @db.Uuid
+  department        Department        @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  itemId            String            @db.Uuid
+  item              InventoryItem     @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  locationId        String            @db.Uuid
+  location          StockLocation     @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  movementType      StockMovementType
+  quantity          Int
+  reference         String            @db.VarChar(40)
+  groupId           String            @db.Uuid
+  materialRequestId String?           @db.Uuid
+  materialRequest   MaterialRequest?  @relation(fields: [materialRequestId], references: [id], onDelete: Restrict)
+  stockCountId      String?           @db.Uuid
+  stockCount        StockCount?       @relation(fields: [stockCountId], references: [id], onDelete: Restrict)
+  counterparty      String?           @db.VarChar(160)
+  project           String?           @db.VarChar(160)
+  note              String?           @db.Text
+  createdByUserId   String?
+  createdBy         User?             @relation("StockMovementCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
+
+  @@index([itemId, locationId])
+  @@index([departmentId, movementType, createdAt])
+  @@index([groupId])
+  @@index([materialRequestId])
+  @@index([stockCountId])
+  @@index([createdByUserId])
+}
+
+enum MaterialRequestStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  PARTIALLY_ISSUED
+  ISSUED
+  CANCELLED
+}
+
+model MaterialRequest {
+  id               String                @id @default(uuid()) @db.Uuid
+  departmentId     String                @db.Uuid
+  department       Department            @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  reference        String                @unique @db.VarChar(40)
+  project          String                @db.VarChar(160)
+  requiredBy       DateTime?             @db.Date
+  notes            String?               @db.Text
+  status           MaterialRequestStatus @default(DRAFT)
+  version          Int                   @default(1)
+  createdByUserId  String?
+  createdBy        User?                 @relation("MaterialRequestCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  approvedByUserId String?
+  approvedBy       User?                 @relation("MaterialRequestApprover", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  createdAt        DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime              @updatedAt @db.Timestamptz(6)
+  lines            MaterialRequestLine[]
+  movements        StockMovement[]
+
+  @@index([departmentId, status, createdAt])
+  @@index([createdByUserId])
+  @@index([approvedByUserId])
+}
+
+model MaterialRequestLine {
+  id             String          @id @default(uuid()) @db.Uuid
+  requestId      String          @db.Uuid
+  request        MaterialRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  itemId         String          @db.Uuid
+  item           InventoryItem   @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  quantity       Int
+  issuedQuantity Int             @default(0)
+
+  @@unique([requestId, itemId])
+  @@index([itemId])
+}
+
+enum StockCountStatus {
+  OPEN
+  SUBMITTED
+  POSTED
+  CANCELLED
+}
+
+model StockCount {
+  id              String           @id @default(uuid()) @db.Uuid
+  departmentId    String           @db.Uuid
+  department      Department       @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  locationId      String           @db.Uuid
+  location        StockLocation    @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  reference       String           @unique @db.VarChar(40)
+  countDate       DateTime         @db.Date
+  status          StockCountStatus @default(OPEN)
+  notes           String?          @db.Text
+  version         Int              @default(1)
+  createdByUserId String?
+  createdBy       User?            @relation("StockCountCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+  postedByUserId  String?
+  postedBy        User?            @relation("StockCountPoster", fields: [postedByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(6)
+  lines           StockCountLine[]
+  movements       StockMovement[]
+
+  @@index([departmentId, status, createdAt])
+  @@index([locationId])
+  @@index([createdByUserId])
+  @@index([postedByUserId])
+}
+
+model StockCountLine {
+  id              String        @id @default(uuid()) @db.Uuid
+  countId         String        @db.Uuid
+  count           StockCount    @relation(fields: [countId], references: [id], onDelete: Cascade)
+  itemId          String        @db.Uuid
+  item            InventoryItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  systemQuantity  Int
+  countedQuantity Int?
+
+  @@unique([countId, itemId])
+  @@index([itemId])
 }

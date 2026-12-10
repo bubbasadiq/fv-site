@@ -14,11 +14,15 @@ export async function recalculateInvoiceMatches(tx: Prisma.TransactionClient, or
       invoices: { include: { lines: true } },
     },
   });
+  // Rejected invoices are no longer claims against the order. Verified invoices
+  // still count towards cumulative quantities but keep their decided status.
+  const live = order.invoices.filter((invoice) => invoice.status !== "REJECTED");
   const totals = new Map<string, number>();
-  for (const invoice of order.invoices) {
+  for (const invoice of live) {
     for (const line of invoice.lines) totals.set(line.orderLineId, (totals.get(line.orderLineId) ?? 0) + line.quantity);
   }
-  for (const invoice of order.invoices) {
+  for (const invoice of live) {
+    if (invoice.status === "VERIFIED") continue;
     const discrepancies: string[] = [];
     if (invoice.currency !== order.currency) discrepancies.push(`Currency ${invoice.currency} differs from order currency ${order.currency}.`);
     for (const line of invoice.lines) {
