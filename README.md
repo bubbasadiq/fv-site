@@ -47,6 +47,10 @@ docs/                      Architecture, security, testing, deployment, user gui
 
 Import application code through the `@/` alias, for example `import { prisma } from "@/lib/prisma"`.
 
+## Deploying
+
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for a Linux server with nginx, HTTPS, systemd and backups. Run `pnpm db:check` against a scratch PostgreSQL server before releasing a schema change.
+
 ## Getting started
 
 Requirements: Node.js 22 or later, Corepack with pnpm 12, and PostgreSQL 16 or later.
@@ -73,6 +77,7 @@ pnpm dev
 | `pnpm db:validate` | Validate the Prisma schema |
 | `pnpm db:status` | Show pending migrations |
 | `pnpm db:migrate` | Apply pending migrations |
+| `pnpm db:check` | Prove migrations match `schema.prisma` (needs `CHECK_DATABASE_URL`, a scratch server) |
 | `pnpm db:create-admin` | Create the first administrator on a new database |
 | `pnpm db:seed-rbac` | Create roles and permissions and make the administrator a System Administrator |
 | `pnpm test:unauth` | Unauthenticated API boundary checks |

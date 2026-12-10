@@ -75,7 +75,7 @@ export default function InventoryWorkspace({ page }: { page: string }) {
     "Stock Transfers": ["Stock transfers", "Stock moved between stores."],
     "Stock Counts": ["Stock counts", "Physical counts. Variances post as adjustments once a second person approves."],
   };
-  const [title, description] = titles[page] ?? [page, ""];
+  const [title] = titles[page] ?? [page, ""];
 
   return (
     <div className="module-page">

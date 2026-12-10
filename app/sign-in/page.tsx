@@ -24,7 +24,11 @@ export default function SignInPage() {
       });
 
       if (result.error) {
-        setErrorMessage("Sign-in failed. Check your details or contact your administrator.");
+        setErrorMessage(
+          result.error.status === 429
+            ? "Too many sign-in attempts. Wait a minute, then try again."
+            : "Sign-in failed. Check your email and password, or contact your administrator.",
+        );
         return;
       }
 
@@ -37,16 +41,11 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f4f4f4] px-5 py-10 text-[#0c1e29]">
+    <main className="flex min-h-screen items-center justify-center bg-[#f5f7f4] px-5 py-10 text-[#1a211d]">
       <section className="w-full max-w-md rounded-xl border border-black/10 bg-white p-8 shadow-sm">
         <div className="mb-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#db0000]">
-            FRONTERA VERDE
-          </p>
-          <h1 className="mt-3 text-2xl font-semibold">Company Operations</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Sign in with your authorised staff account.
-          </p>
+          <img src="/brand/logo.svg" alt="Frontera Verde Nigeria" width={220} height={44} />
+          <h1 className="mt-6 text-2xl font-semibold">Company operations</h1>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -62,7 +61,7 @@ export default function SignInPage() {
               required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-[#db0000] focus:ring-1 focus:ring-[#db0000]"
+              className="w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-[#1e6b4e] focus:ring-1 focus:ring-[#1e6b4e]"
             />
           </div>
 
@@ -78,7 +77,7 @@ export default function SignInPage() {
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-[#db0000] focus:ring-1 focus:ring-[#db0000]"
+              className="w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-[#1e6b4e] focus:ring-1 focus:ring-[#1e6b4e]"
             />
           </div>
 
@@ -91,7 +90,7 @@ export default function SignInPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-lg bg-[#db0000] px-4 py-3 text-sm font-semibold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-[#1e6b4e] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#285d47] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? "Signing in..." : "Sign in"}
           </button>
