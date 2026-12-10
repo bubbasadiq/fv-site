@@ -7,7 +7,7 @@ import {
   offeredTransitions,
   transitionBlockReason,
   ENTRY_SELECT,
-  getRegisterAccess,
+  getRegisterAccess, readScope,
   lockRegister,
   NO_STORE,
   resolveRefLabels,
@@ -33,7 +33,7 @@ async function load(request: Request, context: Context) {
   const access = await getRegisterAccess(session.user.id, def);
   if (!access.canRead) return { error: NextResponse.json({ error: "You do not have access to this register." }, { status: 403 }) };
   const entry = await prisma.registerEntry.findFirst({
-    where: { id, registerKey: def.key, departmentId: { in: access.readableDepartmentIds } },
+    where: { id, registerKey: def.key, ...readScope(def, access) },
     select: ENTRY_SELECT,
   });
   if (!entry) return { error: NextResponse.json({ error: "Record not found." }, { status: 404 }) };

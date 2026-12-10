@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import DownloadLink from "@/components/download-link";
 import { usePageIntent } from "@/lib/ui/intents";
 import { ArrowLeft, ArrowUpRight, Check, Plus, X } from "lucide-react";
 import {
@@ -722,9 +723,12 @@ export default function WorkflowWorkspace({
                             <h2>{selected.title}</h2>
               <p>{selected.description || selected.counterparty || "No additional description."}</p>
             </div>
-            <span className={`badge ${statusTone(selected.status)}`}>
-              {STATUS_LABELS[selected.status]}
-            </span>
+            <div className="detail-head-actions">
+              <DownloadLink format="docx" params={{ source: "workflow", module, id: selected.id }} />
+              <span className={`badge ${statusTone(selected.status)}`}>
+                {STATUS_LABELS[selected.status]}
+              </span>
+            </div>
           </div>
           <div className="detail-columns">
             <div><span>Reference</span><strong>{selected.reference}</strong></div>
@@ -800,8 +804,8 @@ export default function WorkflowWorkspace({
           <div className="module-toolbar">
             <div>
               <h2>{page === "Dashboard" ? settings.label : page}</h2>
-              <p>Workflow records and decisions for your authorized departments.</p>
             </div>
+            <DownloadLink format="xlsx" params={{ source: "workflow", module, page: page === "Dashboard" ? undefined : page }} />
             <label className="filter-select">
               Status
               <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>

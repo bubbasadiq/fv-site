@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import DownloadLink from "@/components/download-link";
 import { usePageIntent } from "@/lib/ui/intents";
 import { ArrowLeft, ArrowUpRight, Plus, X } from "lucide-react";
 import { isLeadStatus, LEAD_TRANSITIONS, type LeadStatus } from "@/lib/validation/business-leads";
@@ -180,6 +181,7 @@ export default function BusinessLeadsWorkspace() {
         <div>
           <h1>{selected && !creating ? selected.organisation : "Leads and contacts"}</h1>
         </div>
+        {!selected && !creating && <DownloadLink format="xlsx" params={{ source: "leads" }} />}
         {!selected && !creating && canManage && departments.length > 0 && (
           <button type="button" className="primary-button" onClick={() => { setValues(EMPTY); setCreating(true); setMessage(""); }}>
             <Plus /> New lead

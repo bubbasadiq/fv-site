@@ -16,6 +16,7 @@ import AccountWorkspace from "@/components/workspaces/account-workspace";
 import InventoryWorkspace from "@/components/workspaces/inventory-workspace";
 import MyWorkWorkspace from "@/components/workspaces/my-work-workspace";
 import QuickCreate from "@/components/quick-create";
+import DownloadLink from "@/components/download-link";
 import { MeProvider, useCreatable, useMe } from "@/components/me-context";
 import { registerForPage } from "@/lib/registers/definitions";
 import type { WorkflowModule } from "@/lib/validation/workflows";
@@ -615,9 +616,9 @@ function Workspace({
           <div className="module-toolbar">
             <div>
               <h2>Operational records</h2>
-              <p>Select a record to view its full workflow.</p>
             </div>
             <div className="filter-row">
+              <DownloadLink format="xlsx" params={{ source: "records", module: module.label === "Operations" ? undefined : module.label }} />
               {statuses.map(status => (
                 <button
                   key={status}

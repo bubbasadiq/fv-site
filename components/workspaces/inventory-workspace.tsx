@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import DownloadLink from "@/components/download-link";
 import { ArrowLeft, Check, FileUp, Plus, Trash2, X } from "lucide-react";
 import { usePageIntent } from "@/lib/ui/intents";
 import StockImport from "@/components/workspaces/stock-import";
@@ -173,6 +174,7 @@ function OverviewPage({ data, reload, notify }: PageProps) {
           <div className="filter-row">
             <label className="filter-select">Search<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Code or name" /></label>
             <button className={lowOnly ? "filter active" : "filter"} onClick={() => setLowOnly((value) => !value)}>Reorder needed</button>
+            <DownloadLink format="xlsx" params={{ source: "stock" }} />
             <GatedButton className="secondary-button" reason={importReason(data)} onClick={() => setImporting(true)}><FileUp /> Import from Excel</GatedButton>
             <GatedButton reason={blockReason(data, data.capabilities.canManage, "Only stores staff can receive stock.")} onClick={() => setReceiving(true)}><Plus /> Receive stock</GatedButton>
           </div>
@@ -346,7 +348,8 @@ function MovementsPage({ kind, data, reload, notify }: PageProps & { kind: "ISSU
         <MovementForm kind={kind} data={data} onCancel={() => setCreating(false)} onSaved={async (reference) => { setCreating(false); notify(`${kind === "ISSUE" ? "Issue" : "Transfer"} ${reference} recorded.`); await Promise.all([load(), reload()]); }} />
       ) : (
         <div className="module-toolbar">
-          <div><h2>{rows.length} {kind === "ISSUE" ? "issue lines" : "transfer lines"}</h2><p>{kind === "ISSUE" ? "Issue against an approved material request from Material Requests, or issue directly here." : "Both stores must belong to the same department."}</p></div>
+          <div><h2>{rows.length} {kind === "ISSUE" ? "issue lines" : "transfer lines"}</h2></div>
+          <DownloadLink format="xlsx" params={{ source: "movements", type: kind }} />
           <GatedButton reason={blockReason(data, data.capabilities.canManage, "Only stores staff can move stock.")} onClick={() => setCreating(true)}><Plus /> {kind === "ISSUE" ? "Issue stock" : "Transfer stock"}</GatedButton>
         </div>
       )}
@@ -398,7 +401,7 @@ function ItemsPage({ data, reload, notify }: PageProps) {
       {editing && <ItemForm data={data} item={editing === "new" ? undefined : editing} onCancel={() => setEditing(null)} onSaved={async (text) => { setEditing(null); notify(text); await reload(); }} />}
       {addingStore && <StoreForm data={data} onCancel={() => setAddingStore(false)} onSaved={async (text) => { setAddingStore(false); notify(text); await reload(); }} />}
       <div className="module-toolbar">
-        <div><h2>Stores</h2><p>Each store belongs to one department.</p></div>
+        <div><h2>Stores</h2></div>
         {!addingStore && <GatedButton className="secondary-button" reason={blockReason(data, data.capabilities.canManage, "Only stores staff can add stores.")} onClick={() => setAddingStore(true)}><Plus /> New store</GatedButton>}
       </div>
       <div className="admin-table" role="table">
@@ -564,7 +567,10 @@ function RequestsPage({ data, reload, notify }: PageProps) {
         <button className="back-link" onClick={() => setSelected(null)}><ArrowLeft /> All material requests</button>
         <div className="detail-head">
           <div><h2>{selected.project}</h2></div>
-          <span className={`badge ${tone(selected.status)}`}>{label(selected.status)}</span>
+          <div className="detail-head-actions">
+            <DownloadLink format="docx" params={{ source: "material-request", id: selected.id }} />
+            <span className={`badge ${tone(selected.status)}`}>{label(selected.status)}</span>
+          </div>
         </div>
         <div className="detail-columns">
           <div><span>Reference</span><strong>{selected.reference}</strong></div>
@@ -621,6 +627,7 @@ function RequestsPage({ data, reload, notify }: PageProps) {
       <div className="module-toolbar">
         <div><h2>{requests.length} material requests</h2><p>{requests.filter((request) => request.status === "SUBMITTED").length} waiting for approval, {requests.filter((request) => request.status === "APPROVED" || request.status === "PARTIALLY_ISSUED").length} waiting for stores.</p></div>
         <div className="filter-row">
+          <DownloadLink format="xlsx" params={{ source: "material-requests" }} />
           <label className="filter-select">Status<select value={filter} onChange={(event) => setFilter(event.target.value)}>{statuses.map((status) => <option key={status} value={status}>{status === "ALL" ? "All statuses" : label(status)}</option>)}</select></label>
           {!creating && <GatedButton reason={blockReason(data, data.capabilities.canRequest, "Your role cannot raise material requests.")} onClick={() => setCreating(true)}><Plus /> New request</GatedButton>}
         </div>

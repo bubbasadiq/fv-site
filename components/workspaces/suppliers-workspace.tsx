@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import DownloadLink from "@/components/download-link";
 import { usePageIntent } from "@/lib/ui/intents";
 import { ArrowLeft, Plus } from "lucide-react";
 
@@ -99,6 +100,7 @@ export default function SuppliersWorkspace() {
   return <div className="module-page">
     {selected && !mode && <button className="back-link" type="button" onClick={() => { setSelected(null); setMessage(""); }}><ArrowLeft /> Supplier register</button>}
     <section className="module-hero"><div><h1>{selected && !mode ? selected.name : "Supplier register"}</h1></div>
+      {!selected && !mode && <DownloadLink format="xlsx" params={{ source: "suppliers" }} />}
       {!selected && !mode && canManage && departments.length > 0 && <button className="primary-button" type="button" onClick={() => { setValues(empty); setMode("create"); setMessage(""); }}><Plus /> New supplier</button>}
       {selected && !mode && canManage && <button className="primary-button" type="button" onClick={() => edit(selected)}>Edit supplier</button>}
     </section>

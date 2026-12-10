@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import DownloadLink from "@/components/download-link";
 import { usePageIntent } from "@/lib/ui/intents";
 import { canTransitionOrder, isOrderStatus, type OrderStatus } from "@/lib/validation/purchase-orders";
 import SupplierInvoicesPanel, { isInvoice, type Invoice } from "@/components/workspaces/supplier-invoices-panel";
@@ -199,6 +200,7 @@ export default function PurchaseOrdersWorkspace() {
   return <div className="module-page">
     {selected && <button type="button" className="back-link" onClick={() => { setSelected(null); setNote(""); setDeliveryKey(""); setDeliveryDates({}); setReceiptKey(""); setReceiptLines({}); setCorrectingReceipt(null); }}>Purchase order register</button>}
     <section className="module-hero"><div><h1>{selected?.reference ?? "Purchase orders"}</h1></div>
+      {!creating && <DownloadLink format={selected ? "docx" : "xlsx"} params={selected ? { source: "purchase-order", id: selected.id } : { source: "purchase-orders" }} />}
       {!selected && !creating && canManage && departments.length > 0 && <button type="button" className="primary-button" onClick={() => { setRequestKey(newRequestKey()); setVarianceReason(""); setCreating(true); setMessage(""); }}>New purchase order</button>}
     </section>
     {message && <p role="status" className="upload-message">{message}</p>}

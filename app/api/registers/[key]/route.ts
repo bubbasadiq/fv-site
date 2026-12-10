@@ -8,7 +8,7 @@ import {
   editBlockReason,
   offeredTransitions,
   ENTRY_SELECT,
-  getRegisterAccess,
+  getRegisterAccess, readScope,
   lockRegister,
   NO_STORE,
   resolveRefLabels,
@@ -39,7 +39,7 @@ export async function GET(request: Request, context: Context) {
     const entries = await prisma.registerEntry.findMany({
       where: {
         registerKey: def.key,
-        departmentId: { in: access.readableDepartmentIds },
+        ...readScope(def, access),
         ...(status && def.statuses.includes(status) ? { status } : {}),
       },
       select: ENTRY_SELECT,

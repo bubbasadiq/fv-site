@@ -646,6 +646,7 @@ export const REGISTERS: readonly RegisterDef[] = [
       APPROVED: [t("SUPERSEDED", "manage", "Mark superseded", true), t("ARCHIVED", "manage", "Archive")],
     },
     summary: ["documentNumber", "category", "revision", "reviewDate"],
+    sharedWhen: { statuses: ["APPROVED"], field: { key: "confidentiality", equals: "INTERNAL" } },
     attachments: true,
     validate: dateOrder("issueDate", "reviewDate", "Next review must be on or after the issue date."),
   },
@@ -671,6 +672,7 @@ export const REGISTERS: readonly RegisterDef[] = [
       ARCHIVED: [t("ACTIVE", "manage", "Restore")],
     },
     summary: ["folder", "tags"],
+    sharedWhen: { statuses: ["ACTIVE"] },
     attachments: true,
   },
   {
@@ -696,6 +698,7 @@ export const REGISTERS: readonly RegisterDef[] = [
       RETIRED: [t("ACTIVE", "manage", "Reinstate")],
     },
     summary: ["formCode", "formVersion", "owner"],
+    sharedWhen: { statuses: ["ACTIVE"] },
     attachments: true,
   },
   {

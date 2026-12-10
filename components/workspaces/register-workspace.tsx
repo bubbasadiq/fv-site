@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import DownloadLink from "@/components/download-link";
 import { ArrowLeft, ArrowUpRight, Check, Download, Pencil, Plus, Upload, X } from "lucide-react";
 import { getRegister } from "@/lib/registers/definitions";
 import { humanize, optionLabel, statusLabel, statusTone, type FieldDef, type OfferedTransition, type RegisterDef } from "@/lib/registers/types";
@@ -231,6 +232,7 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
               <p>{def.statuses.filter((status) => counts[status]).map((status) => `${counts[status]} ${statusLabel(def, status).toLowerCase()}`).join(", ") || "Nothing recorded yet."}</p>
             </div>
             <div className="filter-row">
+              <DownloadLink format="xlsx" params={{ source: "register", key: def.key }} />
               <label className="filter-select">
                 Search
                 <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${def.page.toLowerCase()}`} />
@@ -585,7 +587,10 @@ function EntryDetail({
         <div>
           <h2>{entry.title}</h2>
         </div>
-        <span className={`badge ${statusTone(entry.status)}`}>{statusLabel(def, entry.status)}</span>
+        <div className="detail-head-actions">
+          <DownloadLink format="docx" params={{ source: "register", key: def.key, id: entry.id }} />
+          <span className={`badge ${statusTone(entry.status)}`}>{statusLabel(def, entry.status)}</span>
+        </div>
       </div>
       <div className="detail-columns">
         <div><span>Reference</span><strong>{entry.reference}</strong></div>
@@ -661,7 +666,7 @@ function EntryDetail({
               <Upload /> {busy ? "Working..." : "Attach file"}
               <input
                 type="file"
-                accept="application/pdf,image/jpeg,image/png,image/webp"
+                accept=".pdf,.docx,.xlsx,.pptx,.jpg,.jpeg,.png,.webp"
                 disabled={busy}
                 onChange={(event) => {
                   const file = event.target.files?.[0];

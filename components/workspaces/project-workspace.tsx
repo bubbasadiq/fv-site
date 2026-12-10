@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import DownloadLink from "@/components/download-link";
 import { ArrowLeft, Check, Plus, X } from "lucide-react";
 import {
   isProjectWorkItemStatus,
@@ -573,6 +574,7 @@ export default function ProjectWorkWorkspace({
             </select>
           </label>
           <p>{workItems.length} entries in this project.</p>
+          {selectedProjectId && <DownloadLink format="xlsx" params={{ source: "project-work", projectId: selectedProjectId, type }} />}
         </div>
       )}
 

@@ -417,3 +417,8 @@ button:disabled, .primary-button:disabled, .secondary-button:disabled { cursor: 
 .secondary-button svg { width: 15px; height: 15px; flex: 0 0 auto; }
 .filter-row { align-items: center; }
 .no-access-back { margin-top: 16px; }
+.download-link { min-height: 36px; padding: 0 12px; text-decoration: none; }
+.detail-head .download-link { align-self: flex-start; }
+.detail-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.module-hero > .download-link { margin-left: auto; align-self: flex-end; }
+.module-hero > .download-link + .primary-button, .module-hero > .download-link + .hero-action { margin-left: 0; }

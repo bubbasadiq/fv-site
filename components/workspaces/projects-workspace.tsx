@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import DownloadLink from "@/components/download-link";
 import { usePageIntent } from "@/lib/ui/intents";
 import { ArrowLeft, ArrowUpRight, Check, Clock3, Plus, X } from "lucide-react";
 import {
@@ -694,9 +695,9 @@ export default function ProjectsWorkspace() {
           <div className="module-toolbar">
             <div>
               <h2>Project register</h2>
-              <p>{projects.length} projects available in your authorized scope.</p>
             </div>
             <div className="filter-row">
+              <DownloadLink format="xlsx" params={{ source: "projects" }} />
               {(["ALL", ...PROJECT_STATUSES] as const).map((status) => (
                 <button
                   className={statusFilter === status ? "filter active" : "filter"}
