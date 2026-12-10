@@ -13,7 +13,8 @@ export type FieldType =
   | "email"
   | "phone"
   | "ref"
-  | "user";
+  | "user"
+  | "timestamp";
 
 export type FieldDef = {
   key: string;
@@ -33,6 +34,11 @@ export type FieldDef = {
   ref?: string;
   wide?: boolean;
   help?: string;
+  /**
+   * Set by the system (a time stamped on a status change, a Finance reference).
+   * Never shown in forms or accepted from input, and kept when the record is edited.
+   */
+  system?: boolean;
 };
 
 /**
@@ -51,6 +57,8 @@ export type TransitionDef = {
   requireNote?: boolean;
   /** Saves the required note into this data field, for example an outcome. */
   noteField?: string;
+  /** A system timestamp field set to the moment of this change. */
+  stamp?: string;
 };
 
 /** A transition as offered to one user: allowed, or blocked with a reason. */
@@ -93,6 +101,8 @@ export type RegisterDef = {
    * for example active company forms. Editing stays with the owning department.
    */
   sharedWhen?: { statuses: string[]; field?: { key: string; equals: string } };
+  /** Date fields that count as "expiring" on the dashboard within 30 days, for records in these statuses. */
+  expiry?: { fields: string[]; statuses: string[] };
   /** Cross-field rules. Return an error message or null. */
   validate?: (data: Record<string, unknown>) => string | null;
   /** Rules checked before entering a status. Return an error message or null. */

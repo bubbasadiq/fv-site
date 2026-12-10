@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { applyTransitionEffects, EffectConflict } from "@/lib/registers/effects";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getRegister } from "@/lib/registers/definitions";
@@ -15,7 +16,7 @@ import {
   verifyRefs,
   verifyUnique,
 } from "@/lib/registers/server";
-import { isObject, parseEntryInput, UUID_PATTERN } from "@/lib/registers/validation";
+import { isObject, parseEntryInput, systemValues, UUID_PATTERN } from "@/lib/registers/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -114,7 +115,7 @@ export async function PATCH(request: Request, context: Context) {
         if (duplicate) throw new Conflict(duplicate);
         const changed = await tx.registerEntry.updateMany({
           where: { id: entry.id, version, status: entry.status },
-          data: { title: parsed.value.title, data: parsed.value.data, version: { increment: 1 } },
+          data: { title: parsed.value.title, data: { ...parsed.value.data, ...systemValues(def, entry.data) }, version: { increment: 1 } },
         });
         if (changed.count !== 1) throw new Conflict("This record changed. Reload before saving.");
         await tx.auditEvent.create({
@@ -159,9 +160,11 @@ export async function PATCH(request: Request, context: Context) {
       if (guard) return NextResponse.json({ error: guard }, { status: 400 });
 
       const saved = await prisma.$transaction(async (tx) => {
+        const finalData = await applyTransitionEffects(tx, def, entry, transition, nextData, { id: session.user.id, name: session.user.name });
+        const dataChanged = finalData !== nextData || Boolean(transition.noteField);
         const changed = await tx.registerEntry.updateMany({
           where: { id: entry.id, version, status: entry.status },
-          data: { status: transition.to, version: { increment: 1 }, ...(transition.noteField ? { data: nextData as object } : {}) },
+          data: { status: transition.to, version: { increment: 1 }, ...(dataChanged ? { data: finalData as object } : {}) },
         });
         if (changed.count !== 1) throw new Conflict("This record changed. Reload before retrying.");
         await tx.auditEvent.create({
@@ -182,7 +185,7 @@ export async function PATCH(request: Request, context: Context) {
 
     return NextResponse.json({ error: "Unsupported action." }, { status: 400 });
   } catch (error) {
-    if (error instanceof Conflict) return NextResponse.json({ error: error.message }, { status: 409 });
+    if (error instanceof Conflict || error instanceof EffectConflict) return NextResponse.json({ error: error.message }, { status: 409 });
     console.error("Register update failed.", error);
     return NextResponse.json({ error: "The record could not be updated." }, { status: 500 });
   }

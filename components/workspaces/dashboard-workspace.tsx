@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMe } from "@/components/me-context";
 import { requestCreate } from "@/lib/ui/intents";
 import {
+  Shield,
   Plus,
   ArrowUpRight,
   BarChart3,
@@ -58,6 +59,7 @@ const MODULE_KEYS: Record<string, readonly string[]> = {
   HR: ["hr"],
   "Logistics & Assets": ["fleet", "documents"],
   "HSE & Incidents": ["hse"],
+  Security: [],
   "Documents & Forms": [],
 };
 
@@ -74,6 +76,7 @@ const CARD_ICONS: Record<string, typeof BarChart3> = {
 };
 
 const MODULE_ICONS: Record<string, typeof BarChart3> = {
+  Security: Shield,
   "Business Development": BriefcaseBusiness,
   Procurement: BriefcaseBusiness,
   "Inventory & Stores": Box,

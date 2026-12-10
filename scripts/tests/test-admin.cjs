@@ -25,7 +25,7 @@ async function main() {
   const denied = await call("coo@fv.test", "GET", "/api/admin/users");
   check("Non-admin cannot list users", denied.status === 403, denied.status);
   const list = await call(ADMIN, "GET", "/api/admin/users");
-  check("Admin lists users, roles and departments", list.status === 200 && list.data.roles.length === 13 && list.data.departments.length >= 8, list.status);
+  check("Admin lists users, roles and departments", list.status === 200 && list.data.roles.length === 15 && list.data.departments.length >= 9, list.status);
   const hr = list.data.departments.find((d) => d.code === "HR");
   const admin = list.data.users.find((u) => u.email === ADMIN);
 

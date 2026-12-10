@@ -14,7 +14,9 @@ const roles = [
   ["PROCUREMENT_OFFICER", "Procurement Officer", "Procurement requests, quotations and purchase orders."],
   ["HSE_OFFICER", "HSE Officer", "Health, safety and environmental records."],
   ["LOGISTICS_STOREKEEPER", "Logistics / Storekeeper", "Deliveries, stock movements and asset records."],
-  ["GENERAL_SITE_STAFF", "General / Site Staff", "Limited access to assigned operational tasks."]
+  ["GENERAL_SITE_STAFF", "General / Site Staff", "Limited access to assigned operational tasks."],
+  ["SECURITY_SUPERVISOR", "Security Supervisor", "Manages guards, rosters and gate records, and reports security incidents."],
+  ["SECURITY_GUARD", "Security Guard", "Records gate entries and clocks shifts in and out."]
 ];
 
 const permissions = [
@@ -62,10 +64,26 @@ const permissions = [
   ["logistics.records.manage", "Manage logistics, stock and asset records"],
   ["logistics.documents.read", "View vehicle compliance documents"],
   ["logistics.documents.read.all", "View vehicle documents across departments"],
-  ["logistics.documents.manage", "Upload and replace vehicle compliance documents"]
+  ["logistics.documents.manage", "Upload and replace vehicle compliance documents"],
+  ["security.read", "View guards, shift rosters and gate logs in assigned departments"],
+  ["security.log", "Record gate entries and clock shifts in and out"],
+  ["security.manage", "Manage the guard register and shift rosters"],
+  ["security.read.all", "View security records across departments"],
+  ["subcontractors.read", "View subcontractors, claims and ratings"],
+  ["subcontractors.manage", "Register subcontractors, raise claims and record ratings"],
+  ["subcontractors.approve", "Approve subcontractors and certify claims raised by others"],
+  ["subcontractors.read.all", "View subcontractor records across departments"],
+  ["hse.records.read.all", "View HSE incidents across departments, including security incidents"]
 ];
 
 const rolePermissions = {
+  SECURITY_SUPERVISOR: [
+    "security.read", "security.log", "security.manage",
+    "hse.records.manage", "records.read", "records.create", "documents.read"
+  ],
+  SECURITY_GUARD: [
+    "security.read", "security.log", "records.read", "documents.read"
+  ],
   SYSTEM_ADMIN: [
     "system.users.read", "system.users.manage",
     "system.roles.read", "system.roles.manage",
@@ -75,7 +93,8 @@ const rolePermissions = {
     "records.read", "records.read.all", "reports.read",
     "projects.read", "projects.read.all",
     "finance.records.read", "finance.records.read.all",
-    "documents.read"
+    "documents.read",
+    "security.read.all", "subcontractors.read", "subcontractors.read.all", "hse.records.read.all"
   ],
   COO: [
     "records.read", "records.read.all", "records.review", "reports.read",
@@ -84,14 +103,16 @@ const rolePermissions = {
     "logistics.documents.read", "logistics.documents.read.all",
     "logistics.documents.manage",
     "documents.read", "documents.manage", "logistics.records.read", "hr.records.read",
-    "inventory.read", "inventory.approve"
+    "inventory.read", "inventory.approve",
+    "security.read", "security.read.all", "subcontractors.read", "subcontractors.approve", "subcontractors.read.all", "hse.records.read.all"
   ],
   CFO: [
     "records.read", "records.review", "reports.read",
     "finance.records.read", "finance.records.create",
     "finance.records.update", "finance.reconcile",
     "finance.payment.prepare", "finance.payment.approve", "finance.records.read.all",
-    "documents.read"
+    "documents.read",
+    "subcontractors.read", "subcontractors.read.all"
   ],
   OPS_BD_LEAD: [
     "records.read", "records.create", "records.update",
@@ -100,14 +121,16 @@ const rolePermissions = {
     "projects.read", "projects.manage", "procurement.read",
     "logistics.documents.read", "logistics.documents.manage",
     "documents.read", "documents.manage", "logistics.records.read",
-    "inventory.read", "inventory.request", "inventory.approve"
+    "inventory.read", "inventory.request", "inventory.approve",
+    "security.read", "subcontractors.read", "subcontractors.manage", "subcontractors.approve"
   ],
   PROJECT_MANAGER: [
     "records.read", "records.create", "records.update",
     "records.submit", "projects.read", "projects.manage",
     "procurement.read", "logistics.documents.read",
     "documents.read",
-    "inventory.read", "inventory.request", "inventory.approve"
+    "inventory.read", "inventory.request", "inventory.approve",
+    "subcontractors.read", "subcontractors.manage", "subcontractors.approve"
   ],
   FINANCE_LEAD: [
     "records.read", "records.create", "records.update",
@@ -115,7 +138,8 @@ const rolePermissions = {
     "finance.records.create", "finance.records.update",
     "finance.reconcile", "finance.payment.prepare",
     "documents.read",
-    "inventory.read"
+    "inventory.read",
+    "subcontractors.read"
   ],
   FINANCE_ASSISTANT: [
     "records.read", "records.create", "records.update",
@@ -132,13 +156,15 @@ const rolePermissions = {
     "records.read", "records.create", "records.update",
     "procurement.read", "procurement.manage",
     "documents.read",
-    "inventory.read"
+    "inventory.read",
+    "subcontractors.read", "subcontractors.manage"
   ],
   HSE_OFFICER: [
     "records.read", "records.create", "records.update",
     "hse.records.manage",
     "documents.read",
-    "inventory.read", "inventory.request"
+    "inventory.read", "inventory.request",
+    "subcontractors.read", "hse.records.read.all"
   ],
   LOGISTICS_STOREKEEPER: [
     "records.read", "records.create", "records.update",

@@ -6,6 +6,7 @@ import type { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { OfferedTransition, RegisterDef, TransitionDef } from "./types";
 import { refFields } from "./validation";
+import { getRegister as REGISTER_LOOKUP } from "./definitions";
 
 export type RegisterAccess = {
   canRead: boolean;
@@ -164,11 +165,22 @@ export async function verifyRefs(
   for (const field of refFields(def)) {
     const value = data[field.key];
     if (value === undefined) continue;
+    const targetDef = REGISTER_LOOKUP(field.ref!);
+    const shared = targetDef?.sharedWhen
+      ? [{
+          status: { in: targetDef.sharedWhen.statuses },
+          ...(targetDef.sharedWhen.field ? { data: { path: [targetDef.sharedWhen.field.key], equals: targetDef.sharedWhen.field.equals } } : {}),
+        }]
+      : [];
     const target = await prisma.registerEntry.findFirst({
-      where: { id: String(value), registerKey: field.ref!, departmentId },
+      where: { id: String(value), registerKey: field.ref!, OR: [{ departmentId }, ...shared] },
       select: { id: true },
     });
-    if (!target) return `${field.label} must be a record in the same department.`;
+    if (!target) {
+      return targetDef?.sharedWhen
+        ? `${field.label} must be a vetted record, or one in the same department.`
+        : `${field.label} must be a record in the same department.`;
+    }
   }
   return null;
 }
