@@ -10,6 +10,11 @@ import WorkflowWorkspace from "@/components/workspaces/workflow-workspace";
 import BusinessLeadsWorkspace from "@/components/workspaces/business-leads-workspace";
 import SuppliersWorkspace from "@/components/workspaces/suppliers-workspace";
 import PurchaseOrdersWorkspace from "@/components/workspaces/purchase-orders-workspace";
+import RegisterWorkspace from "@/components/workspaces/register-workspace";
+import AdminWorkspace from "@/components/workspaces/admin-workspace";
+import AccountWorkspace from "@/components/workspaces/account-workspace";
+import InventoryWorkspace from "@/components/workspaces/inventory-workspace";
+import { registerForPage } from "@/lib/registers/definitions";
 import type { WorkflowModule } from "@/lib/validation/workflows";
 import type { ProjectWorkItemType } from "@/lib/validation/project-work";
 
@@ -187,7 +192,7 @@ function SignOutButton() {
   )
 }
 
-type CurrentUser = { name: string; email: string }
+type CurrentUser = { name: string; email: string; isAdmin: boolean }
 
 export default function Page({ user }: { user: CurrentUser }) {
   const [active, setActive] = useState('Home'); const [child, setChild] = useState('Company Overview'); const [expanded, setExpanded] = useState<string[]>(modules.map(m => m.label)); const [collapsed, setCollapsed] = useState(false); const [mobile, setMobile] = useState(false); const [query, setQuery] = useState(''); const [filter, setFilter] = useState('All'); const [form, setForm] = useState(false); const [selected, setSelected] = useState<RecordItem | null>(null); const [notice, setNotice] = useState(''); const [customRecords, setCustomRecords] = useState<RecordItem[]>([]); const [recordsLoading, setRecordsLoading] = useState(false); const [savingRecord, setSavingRecord] = useState(false); const [title, setTitle] = useState(''); const [description, setDescription] = useState('')
@@ -195,6 +200,10 @@ export default function Page({ user }: { user: CurrentUser }) {
   const module = modules.find(m => m.label === active); const items = customRecords.filter(r => r.subtitle.startsWith(active)); const statuses = ['All', ...new Set(items.map(i => i.status))]; const shown = useMemo(() => items.filter(i => (filter === 'All' || i.status === filter) && (!query || `${i.title} ${i.subtitle} ${i.meta}`.toLowerCase().includes(query.toLowerCase()))), [items, filter, query])
   const usesDedicatedWorkflow =
     child === "Dashboard" ||
+    active === "Administration" ||
+    active === "Account" ||
+    active === "Inventory & Stores" ||
+    registerForPage(active, child) !== null ||
     (active === "Business Development" && child === "Leads and Contacts") ||
     (active === "Procurement" && child === "Vendor Register") ||
     (active === "Procurement" && child === "Purchase Orders") ||
@@ -315,7 +324,7 @@ export default function Page({ user }: { user: CurrentUser }) {
       setSavingRecord(false);
     }
   };
-  return <div className="app-shell"><aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobile ? 'sidebar-open' : ''}`}><div className="brand-row"><img className="brand-logo" src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/frontera%20logo-M14hZ0xwC4tq7uSd7xRaVHAN1caMEn.png" alt="Frontera Verde Nigeria" /><button className="icon-button sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}><Menu /></button><button className="icon-button mobile-close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div><nav className="nav-list" aria-label="Main navigation"><div className="nav-group workspace-group"><button type="button" className={`nav-group-head ${active === 'Home' || active === 'My Work' ? 'active' : ''}`} onClick={() => go('Home', 'Company Overview')} aria-label="Workspace"><LayoutDashboard /><span>Workspace</span></button></div><p className="nav-label nav-label-spaced">Modules</p>{modules.map(m => <div className="nav-group" key={m.label}><button type="button" className={`nav-group-head ${active === m.label ? 'active' : ''}`} onClick={() => { setExpanded(x => x.includes(m.label) ? x.filter(label => label !== m.label) : [...x, m.label]); if (active !== m.label) go(m.label, 'Dashboard') }}><m.icon /><span>{m.label}</span>{expanded.includes(m.label) ? <ChevronDown /> : <ChevronRight />}</button>{expanded.includes(m.label) && <div className="nav-children">{m.children.map(c => <button type="button" key={c} className={active === m.label && child === c ? 'current' : ''} onClick={event => { event.stopPropagation(); go(m.label, c) }}>{c}</button>)}</div>}</div>)}</nav><div className="sidebar-bottom"><NavButton icon={Settings2} label="System administration" active={false} onClick={() => notify('System administration is not available yet.')} /><SignOutButton /><div className="profile-row"><span className="profile-avatar">{user.name.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase()}</span><span><strong>{user.name}</strong><small>{user.email}</small></span></div></div></aside><main className="main-content"><header className="topbar"><button className="icon-button menu-trigger" onClick={() => setMobile(true)} aria-label="Open navigation"><Menu /></button><div className="breadcrumbs">Frontera Verde <ChevronRight /> {active === 'Home' ? 'Company Overview' : `${active} / ${child}`}</div><div className="topbar-actions"><label className="search-box"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search records" aria-label="Search records" /><kbd>/</kbd></label><button className="icon-button" onClick={() => notify('Notifications are not available yet.')} aria-label="Notifications"><Bell /></button></div></header>{active === 'Home' ? <Home userName={user.name} go={go} /> : <Workspace module={module ?? modules[0]} child={child} navigate={go} items={shown} statuses={statuses} filter={filter} setFilter={setFilter} form={form} setForm={setForm} selected={selected} setSelected={setSelected} title={title} setTitle={setTitle} description={description} setDescription={setDescription} createRecord={createRecord} notify={notify} recordsLoading={recordsLoading} />}{notice && <div className="toast" role="status"><Check /> {notice}</div>}</main></div>
+  return <div className="app-shell"><aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobile ? 'sidebar-open' : ''}`}><div className="brand-row"><img className="brand-logo" src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/frontera%20logo-M14hZ0xwC4tq7uSd7xRaVHAN1caMEn.png" alt="Frontera Verde Nigeria" /><button className="icon-button sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}><Menu /></button><button className="icon-button mobile-close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div><nav className="nav-list" aria-label="Main navigation"><div className="nav-group workspace-group"><button type="button" className={`nav-group-head ${active === 'Home' || active === 'My Work' ? 'active' : ''}`} onClick={() => go('Home', 'Company Overview')} aria-label="Workspace"><LayoutDashboard /><span>Workspace</span></button></div><p className="nav-label nav-label-spaced">Modules</p>{modules.map(m => <div className="nav-group" key={m.label}><button type="button" className={`nav-group-head ${active === m.label ? 'active' : ''}`} onClick={() => { setExpanded(x => x.includes(m.label) ? x.filter(label => label !== m.label) : [...x, m.label]); if (active !== m.label) go(m.label, 'Dashboard') }}><m.icon /><span>{m.label}</span>{expanded.includes(m.label) ? <ChevronDown /> : <ChevronRight />}</button>{expanded.includes(m.label) && <div className="nav-children">{m.children.map(c => <button type="button" key={c} className={active === m.label && child === c ? 'current' : ''} onClick={event => { event.stopPropagation(); go(m.label, c) }}>{c}</button>)}</div>}</div>)}</nav><div className="sidebar-bottom">{user.isAdmin && <NavButton icon={Settings2} label="Administration" active={active === 'Administration'} onClick={() => go('Administration', 'Users')} />}<SignOutButton /><button type="button" className="profile-row" onClick={() => go('Account', 'My account')} title="My account and password"><span className="profile-avatar">{user.name.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase()}</span><span><strong>{user.name}</strong><small>{user.email}</small></span></button></div></aside><main className="main-content"><header className="topbar"><button className="icon-button menu-trigger" onClick={() => setMobile(true)} aria-label="Open navigation"><Menu /></button><div className="breadcrumbs">Frontera Verde <ChevronRight /> {active === 'Home' ? 'Company Overview' : `${active} / ${child}`}</div><div className="topbar-actions"><label className="search-box"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search records" aria-label="Search records" /><kbd>/</kbd></label><button className="icon-button" onClick={() => notify('Notifications are not available yet.')} aria-label="Notifications"><Bell /></button></div></header>{active === 'Home' ? <Home userName={user.name} go={go} /> : active === 'Administration' ? <AdminWorkspace currentUserEmail={user.email} /> : active === 'Account' ? <AccountWorkspace name={user.name} email={user.email} /> : <Workspace module={module ?? modules[0]} child={child} navigate={go} items={shown} statuses={statuses} filter={filter} setFilter={setFilter} form={form} setForm={setForm} selected={selected} setSelected={setSelected} title={title} setTitle={setTitle} description={description} setDescription={setDescription} createRecord={createRecord} notify={notify} recordsLoading={recordsLoading} />}{notice && <div className="toast" role="status"><Check /> {notice}</div>}</main></div>
 }
 
 function Home({
@@ -441,6 +450,20 @@ function Workspace({
   const workflowModule = workflowModuleForPage(module.label, child);
   if (workflowModule) {
     return <WorkflowWorkspace module={workflowModule} page={child} />;
+  }
+  if (module.label === "Inventory & Stores") {
+    return <InventoryWorkspace key={child} page={child} />;
+  }
+  const register = registerForPage(module.label, child);
+  if (register) {
+    return (
+      <>
+        <RegisterWorkspace key={register.key} registerKey={register.key} />
+        {register.key === "logistics.vehicles" && (
+          <div className="module-page"><AssetDocuments /></div>
+        )}
+      </>
+    );
   }
 
   return (
