@@ -23,12 +23,14 @@ async function main() {
   const vehicleBody = {
     departmentId: logistics.id,
     title: "FV-04",
-    data: { plateNumber: "LND-482-XY", vehicleType: "PICKUP", make: "Toyota", model: "Hilux", year: 2021, odometerKm: 68420, insuranceExpiry: "2027-01-31" },
+    data: { plateNumber: `LND-${Date.now().toString(36).toUpperCase()}`, vehicleType: "PICKUP", make: "Toyota", model: "Hilux", year: 2021, odometerKm: 68420, insuranceExpiry: "2027-01-31" },
   };
   const vehicle = await call(u("store"), "POST", "/api/registers/logistics.vehicles", vehicleBody);
   check("Create vehicle", vehicle.status === 201, JSON.stringify(vehicle.data));
   check("Reference uses the register prefix", /^VEH-\d{4}-[0-9A-F]{8}$/.test(vehicle.data.entry?.reference ?? ""), vehicle.data.entry?.reference);
 
+  const dupPlate = await call(u("store"), "POST", "/api/registers/logistics.vehicles", { ...vehicleBody, title: "FV-05", data: { ...vehicleBody.data, plateNumber: vehicleBody.data.plateNumber.toLowerCase() } });
+  check("Unique fields are enforced across the register", dupPlate.status === 409 && /already used/.test(dupPlate.data.error), JSON.stringify(dupPlate.data));
   const noPlate = await call(u("store"), "POST", "/api/registers/logistics.vehicles", { ...vehicleBody, data: { ...vehicleBody.data, plateNumber: "" } });
   check("Required field is enforced", noPlate.status === 400, noPlate.data.error);
   const extra = await call(u("store"), "POST", "/api/registers/logistics.vehicles", { ...vehicleBody, data: { ...vehicleBody.data, colour: "white" } });
@@ -51,7 +53,7 @@ async function main() {
 
   const driver = await call(u("store"), "POST", "/api/registers/logistics.drivers", {
     departmentId: logistics.id, title: "Emeka Nwosu",
-    data: { phone: "+234 803 555 0101", licenceNumber: "LAG-12345", licenceExpiry: "2028-05-01", employmentType: "STAFF", assignedVehicle: vehicle.data.entry.id },
+    data: { phone: "+234 803 555 0101", licenceNumber: `LAG-${Date.now().toString(36).toUpperCase()}`, licenceExpiry: "2028-05-01", employmentType: "STAFF", assignedVehicle: vehicle.data.entry.id },
   });
   check("Create driver linked to a vehicle", driver.status === 201, JSON.stringify(driver.data));
   const badRef = await call(u("store"), "POST", "/api/registers/logistics.drivers", {
@@ -101,7 +103,7 @@ async function main() {
 
   // Guards
   const hrDept = (await call(u("hr"), "GET", "/api/registers/hr.employees")).data.departments.find((d) => d.name === "Human Resources");
-  const employee = await call(u("hr"), "POST", "/api/registers/hr.employees", { departmentId: hrDept.id, title: "Ada Obi", data: { staffId: "FV-0101", jobTitle: "Site Engineer", employmentType: "PERMANENT", startDate: "2027-01-05", email: "Ada.Obi@frontera.example" } });
+  const employee = await call(u("hr"), "POST", "/api/registers/hr.employees", { departmentId: hrDept.id, title: "Ada Obi", data: { staffId: `FV-${Date.now().toString(36).toUpperCase()}`, jobTitle: "Site Engineer", employmentType: "PERMANENT", startDate: "2027-01-05", email: "Ada.Obi@frontera.example" } });
   check("Create employee", employee.status === 201 && employee.data.entry.data.email === "ada.obi@frontera.example", JSON.stringify(employee.data));
   const onboarding = await call(u("hr"), "POST", "/api/registers/hr.onboarding", { departmentId: hrDept.id, title: "Ada Obi onboarding", data: { employee: employee.data.entry.id, startDate: "2027-01-05", offerSigned: "YES", documentsCollected: "NO", systemAccess: "NO", ppeIssued: "NO", inductionDone: "NO" } });
   await call(u("hr"), "PATCH", `/api/registers/hr.onboarding/${onboarding.data.entry.id}`, { action: "transition", version: 1, status: "IN_PROGRESS" });

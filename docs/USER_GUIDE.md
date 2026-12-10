@@ -62,6 +62,39 @@ Record access requires both the appropriate role permission and membership in th
 
 The vehicle page supports viewing, uploading, replacing, and downloading vehicle documents within a selected assigned department. Uploads accept PDF, JPEG, PNG, or WEBP up to 10 MB. The server bounds multipart request size before parsing, and the API also checks department membership. The local database migration is applied; an account must still be explicitly assigned before these features can be used.
 
+## Register pages
+
+Most pages in Business Development, Procurement, Logistics, HR, HSE and Documents work the same way:
+
+- **New** creates a record in one of your departments. Required fields are marked; optional ones say so.
+- Open a record to see its details, files and history. **Edit** is available while the record is still in an editable status.
+- Action buttons move a record through its statuses, for example Submit, Approve, Mark completed. You only see the actions your role allows.
+- Approvals are never made by the person who created the record. Rejections, returns and cancellations need a note.
+- Some fields link to other records, such as the vehicle on a driver or the employee on an onboarding checklist. Only records in the same department can be linked.
+- Where files are allowed, **Attach file** accepts PDF, JPG, PNG or WEBP up to 10 MB.
+
+## Inventory and stores
+
+- **Stock overview** shows what is on hand in each store, what needs reordering and the stock value. Stores staff record deliveries with **Receive stock**.
+- **Material requests** are raised by sites and approved by a project manager or operations lead. Stores then issue against the approved request, in full or in parts.
+- **Stock issues** and **Stock transfers** record stock leaving a store or moving between stores. You cannot issue more than is in the store.
+- **Stock counts** capture the system quantity when the count starts. Enter what you physically count, submit, and a second person posts the differences as adjustments.
+- Stock records cannot be edited or deleted. Mistakes are corrected with a new movement or a count.
+
+## Supplier invoices
+
+On an approved purchase order, procurement registers the supplier's invoice. It is checked against the order price and the quantities actually received. An approver who did not register the invoice then verifies it, which sends a payment request to Finance automatically, or rejects it with a reason.
+
+## Administration
+
+Administrators see **Administration** in the sidebar.
+
+- **Users**: create accounts with roles and departments. The temporary password is shown once; share it privately. Reset passwords, change roles and departments, and deactivate leavers. Deactivated people are signed out immediately.
+- **Departments**: create and rename departments.
+- **Roles**: see what each role can do.
+
+Select your name at the bottom of the sidebar to change your own password.
+
 ## Sign out
 
 Choose **Sign out** in the sidebar. The application ends the server session and returns to the sign-in page.

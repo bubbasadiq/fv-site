@@ -3,6 +3,8 @@ import { auth } from "@/lib/auth";
 import { getScopedDepartmentIds } from "@/lib/department-access";
 import { hasPermission } from "@/lib/permissions";
 import { WORKFLOW_MODULES } from "@/lib/validation/workflows";
+import { REGISTERS } from "@/lib/registers/definitions";
+import { statusLabel } from "@/lib/registers/types";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -16,7 +18,13 @@ type SummaryCard = {
   statuses: Record<string, number>;
   supportingTotal?: number;
   supportingLabel?: string;
+  attentionLabel?: string;
+  module?: string;
+  page?: string;
 };
+
+// Statuses that describe settled master data rather than work in progress.
+const SETTLED = new Set(["ACTIVE", "INACTIVE", "CURRENT", "EXPIRED", "OUT_OF_SERVICE"]);
 
 function statusCounts(
   rows: { status: string; _count: { _all: number } }[],
@@ -68,6 +76,8 @@ export async function GET(request: Request) {
     ]);
 
     const cardQueries: Promise<SummaryCard | null>[] = [];
+    const extraCards: SummaryCard[] = [];
+    const canReadProcurement = await hasPermission(userId, "procurement.read");
 
     if (canReadLeads) {
       cardQueries.push(
@@ -241,7 +251,103 @@ export async function GET(request: Request) {
       );
     }
 
-    const cards = (await Promise.all(cardQueries))
+    // Register pages: one grouped query for every register the user can read.
+    const readableRegisters = (
+      await Promise.all(REGISTERS.map(async (def) => ({ def, allowed: await hasPermission(userId, def.permissions.read) })))
+    ).filter((item) => item.allowed).map((item) => item.def);
+    if (readableRegisters.length) {
+      cardQueries.push(
+        (async () => {
+          const departmentIds = await getScopedDepartmentIds(userId);
+          const rows = await prisma.registerEntry.groupBy({
+            by: ["registerKey", "status"],
+            where: { registerKey: { in: readableRegisters.map((def) => def.key) }, departmentId: { in: departmentIds } },
+            _count: { _all: true },
+          });
+          for (const def of readableRegisters) {
+            const statuses: Record<string, number> = {};
+            for (const row of rows) if (row.registerKey === def.key) statuses[statusLabel(def, row.status).toUpperCase().replaceAll(" ", "_")] = row._count._all;
+            const raw: Record<string, number> = {};
+            for (const row of rows) if (row.registerKey === def.key) raw[row.status] = row._count._all;
+            const open = def.statuses.filter((status) => (def.transitions[status]?.length ?? 0) > 0 && !SETTLED.has(status));
+            extraCards.push({
+              key: `reg:${def.key}`,
+              label: def.page,
+              total: Object.values(raw).reduce((total, count) => total + count, 0),
+              attention: attentionCount(raw, open),
+              attentionLabel: "open",
+              statuses,
+              module: def.module,
+              page: def.page,
+            });
+          }
+          return null;
+        })(),
+      );
+    }
+
+    if (await hasPermission(userId, "inventory.read")) {
+      cardQueries.push(
+        (async () => {
+          const departmentIds = await getScopedDepartmentIds(userId);
+          const [items, balances, requests] = await Promise.all([
+            prisma.inventoryItem.findMany({ where: { departmentId: { in: departmentIds }, active: true }, select: { id: true, reorderLevel: true } }),
+            prisma.stockMovement.groupBy({ by: ["itemId"], where: { departmentId: { in: departmentIds } }, _sum: { quantity: true } }),
+            prisma.materialRequest.groupBy({ by: ["status"], where: { departmentId: { in: departmentIds } }, _count: { _all: true } }),
+          ]);
+          const onHand = new Map(balances.map((row) => [row.itemId, row._sum.quantity ?? 0]));
+          const low = items.filter((item) => (onHand.get(item.id) ?? 0) <= item.reorderLevel).length;
+          const statuses = statusCounts(requests);
+          extraCards.push({
+            key: "inventory",
+            label: "Stock",
+            total: items.length,
+            attention: low,
+            attentionLabel: "at or below reorder level",
+            statuses: {},
+            module: "Inventory & Stores",
+            page: "Stock Overview",
+          });
+          extraCards.push({
+            key: "material-requests",
+            label: "Material requests",
+            total: Object.values(statuses).reduce((total, count) => total + count, 0),
+            attention: attentionCount(statuses, ["SUBMITTED", "APPROVED", "PARTIALLY_ISSUED"]),
+            attentionLabel: "waiting for approval or issue",
+            statuses,
+            module: "Inventory & Stores",
+            page: "Material Requests",
+          });
+          return null;
+        })(),
+      );
+    }
+
+    if (canReadProcurement) {
+      cardQueries.push(
+        (async () => {
+          const departmentIds = await getScopedDepartmentIds(userId);
+          const rows = await prisma.supplierInvoice.groupBy({
+            by: ["status"],
+            where: { purchaseOrder: { departmentId: { in: departmentIds } } },
+            _count: { _all: true },
+          });
+          const statuses = statusCounts(rows);
+          return {
+            key: "invoices",
+            label: "Supplier invoices",
+            total: Object.values(statuses).reduce((total, count) => total + count, 0),
+            attention: attentionCount(statuses, ["ON_HOLD", "AWAITING_REVIEW"]),
+            attentionLabel: "on hold or awaiting verification",
+            statuses,
+            module: "Procurement",
+            page: "Purchase Orders",
+          };
+        })(),
+      );
+    }
+
+    const cards = [...(await Promise.all(cardQueries)), ...extraCards]
       .filter((card): card is SummaryCard => card !== null)
       .sort((left, right) => left.label.localeCompare(right.label));
 
