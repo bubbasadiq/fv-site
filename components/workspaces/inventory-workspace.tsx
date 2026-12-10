@@ -415,7 +415,7 @@ function ItemsPage({ data, reload, notify }: PageProps) {
         {data.locations.length === 0 && <div className="empty-state"><h3>No stores yet</h3></div>}
       </div>
       <div className="module-toolbar">
-        <div><h2>{data.items.length} items</h2><p>Item codes are unique within a department.</p></div>
+        <div><h2>{data.items.length} items</h2></div>
         <div className="filter-row">
           <label className="filter-select">Search<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Code or name" /></label>
           {!editing && <GatedButton reason={blockReason(data, data.capabilities.canManage, "Only stores staff can add items.")} onClick={() => setEditing("new")}><Plus /> New item</GatedButton>}
@@ -625,7 +625,7 @@ function RequestsPage({ data, reload, notify }: PageProps) {
       <NoDepartment data={data} />
       {creating && <RequestForm data={data} onCancel={() => setCreating(false)} onSaved={async (id, reference) => { setCreating(false); notify(`${reference} saved.`); await load(); await open(id); }} />}
       <div className="module-toolbar">
-        <div><h2>{requests.length} material requests</h2><p>{requests.filter((request) => request.status === "SUBMITTED").length} waiting for approval, {requests.filter((request) => request.status === "APPROVED" || request.status === "PARTIALLY_ISSUED").length} waiting for stores.</p></div>
+        <div><h2>{requests.length} material requests</h2></div>
         <div className="filter-row">
           <DownloadLink format="xlsx" params={{ source: "material-requests" }} />
           <label className="filter-select">Status<select value={filter} onChange={(event) => setFilter(event.target.value)}>{statuses.map((status) => <option key={status} value={status}>{status === "ALL" ? "All statuses" : label(status)}</option>)}</select></label>
@@ -816,7 +816,7 @@ function CountsPage({ data, reload, notify }: PageProps) {
         </form>
       )}
       <div className="module-toolbar">
-        <div><h2>{counts.length} stock counts</h2><p>The person who counts cannot post their own adjustments.</p></div>
+        <div><h2>{counts.length} stock counts</h2></div>
         {!starting && <GatedButton reason={blockReason(data, data.capabilities.canManage, "Only stores staff can start a count.")} onClick={() => setStarting(true)}><Plus /> Start count</GatedButton>}
       </div>
       <div className="record-grid">

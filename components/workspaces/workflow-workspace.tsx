@@ -226,6 +226,8 @@ function statusTone(status: WorkflowStatus): string {
   return "blue";
 }
 
+const formatAmount = (value: string) => Number(value).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 function nextActions(module: WorkflowModule, status: WorkflowStatus): WorkflowStatus[] {
   const candidates: WorkflowStatus[] = [
     "SUBMITTED",
@@ -550,14 +552,6 @@ export default function WorkflowWorkspace({
           </span>
         </div>
       )}
-      {module === "PROCUREMENT" && (
-        <div className="document-notice">
-          <span>
-            This page tracks requisition statuses only. Ordered and Received do not create
-            purchase orders or goods receipt notes, and do not track delivered quantities.
-          </span>
-        </div>
-      )}
       {message && <p className="upload-message" role="status">{message}</p>}
 
       {formOpen && (
@@ -734,7 +728,7 @@ export default function WorkflowWorkspace({
             <div><span>Reference</span><strong>{selected.reference}</strong></div>
             <div><span>Department</span><strong>{selected.department.name}</strong></div>
             <div><span>Requested by</span><strong>{selected.createdBy?.name || "Former user"}</strong></div>
-            <div><span>Amount / payee or asset</span><strong>{selected.amount ? `${selected.currency} ${selected.amount}` : selected.counterparty || "Not recorded"}</strong></div>
+            <div><span>Amount / payee or asset</span><strong>{selected.amount ? `${selected.currency} ${formatAmount(selected.amount)}` : selected.counterparty || "Not recorded"}</strong></div>
             <div><span>Due / scheduled</span><strong>{formatDate(selected.dueDate)}</strong></div>
             {Object.entries(selected.details).map(([key, value]) => (
               <div key={key}><span>{key.replaceAll(/([A-Z])/g, " $1")}</span><strong>{String(value)}</strong></div>
@@ -805,16 +799,18 @@ export default function WorkflowWorkspace({
             <div>
               <h2>{page === "Dashboard" ? settings.label : page}</h2>
             </div>
-            <DownloadLink format="xlsx" params={{ source: "workflow", module, page: page === "Dashboard" ? undefined : page }} />
-            <label className="filter-select">
-              Status
-              <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-                <option value="ALL">All statuses</option>
-                {statuses.map((status) => (
-                  <option key={status} value={status}>{STATUS_LABELS[status]}</option>
-                ))}
-              </select>
-            </label>
+            <div className="filter-row">
+              <DownloadLink format="xlsx" params={{ source: "workflow", module, page: page === "Dashboard" ? undefined : page }} />
+              <label className="filter-select">
+                Status
+                <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                  <option value="ALL">All statuses</option>
+                  {statuses.map((status) => (
+                    <option key={status} value={status}>{STATUS_LABELS[status]}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
           </div>
           <div className="record-grid">
             {shown.map((workflow) => (
@@ -832,7 +828,7 @@ export default function WorkflowWorkspace({
                 <h3>{workflow.title}</h3>
                 <p>{workflow.counterparty || workflow.createdBy?.name || "Department workflow"}</p>
                 <small>
-                  {workflow.amount ? `${workflow.currency} ${workflow.amount}, ` : ""}
+                  {workflow.amount ? `${workflow.currency} ${formatAmount(workflow.amount)}, ` : ""}
                   {formatDate(workflow.dueDate)}
                 </small>
                 <ArrowUpRight />

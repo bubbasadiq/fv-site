@@ -944,7 +944,6 @@ export default function ProjectWorkWorkspace({
           <div className="module-toolbar">
             <div>
               <h2>Entry history</h2>
-              <p>Changes are recorded with the responsible account and time.</p>
             </div>
           </div>
           {auditEvents.length > 0 ? (

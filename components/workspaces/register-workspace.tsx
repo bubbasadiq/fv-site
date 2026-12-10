@@ -229,7 +229,6 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
           <div className="module-toolbar">
             <div>
               <h2>{entries.length} {entries.length === 1 ? def.noun : `${def.noun}s`}</h2>
-              <p>{def.statuses.filter((status) => counts[status]).map((status) => `${counts[status]} ${statusLabel(def, status).toLowerCase()}`).join(", ") || "Nothing recorded yet."}</p>
             </div>
             <div className="filter-row">
               <DownloadLink format="xlsx" params={{ source: "register", key: def.key }} />

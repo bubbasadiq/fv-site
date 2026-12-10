@@ -660,6 +660,7 @@ export const REGISTERS: readonly RegisterDef[] = [
     titleLabel: "File name",
     fields: [
       { key: "folder", label: "Folder", type: "text", required: true, maxLength: 80 },
+      { key: "sharing", label: "Who can see it", type: "select", required: true, options: ["COMPANY", "DEPARTMENT"], optionLabels: { COMPANY: "Whole company", DEPARTMENT: "This department only" } },
       { key: "tags", label: "Tags", type: "text", help: "Separate with commas" },
       NOTES,
     ],
@@ -672,7 +673,7 @@ export const REGISTERS: readonly RegisterDef[] = [
       ARCHIVED: [t("ACTIVE", "manage", "Restore")],
     },
     summary: ["folder", "tags"],
-    sharedWhen: { statuses: ["ACTIVE"] },
+    sharedWhen: { statuses: ["ACTIVE"], field: { key: "sharing", equals: "COMPANY" } },
     attachments: true,
   },
   {

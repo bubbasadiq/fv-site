@@ -661,7 +661,6 @@ export default function ProjectsWorkspace() {
           <div className="module-toolbar">
             <div>
               <h2>Project history</h2>
-              <p>Recorded changes and status actions.</p>
             </div>
           </div>
           {auditEvents.length > 0 ? (

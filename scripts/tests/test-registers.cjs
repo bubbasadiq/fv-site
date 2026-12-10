@@ -111,7 +111,7 @@ async function main() {
   check("Checklist guard blocks completion", tooEarly.status === 400 && /checklist/.test(tooEarly.data.error), JSON.stringify(tooEarly.data));
 
   // Attachments
-  const files = await call(u("hr"), "POST", "/api/registers/docs.files", { departmentId: hrDept.id, title: "Staff handbook scan", data: { folder: "Policies" } });
+  const files = await call(u("hr"), "POST", "/api/registers/docs.files", { departmentId: hrDept.id, title: "Staff handbook scan", data: { folder: "Policies", sharing: "DEPARTMENT" } });
   check("Create file record", files.status === 201, JSON.stringify(files.data));
   const fileId = files.data.entry.id;
   const form = new FormData();
@@ -130,6 +130,12 @@ async function main() {
   check("Download returns the same bytes", download.status === 200 && Buffer.from(download.data).equals(PNG), download.status);
   const outsider = await call(u("finasst"), "GET", `/api/registers/docs.files/${fileId}/attachments/${upload.data.attachment.id}`);
   check("User outside the department cannot download", outsider.status === 404, outsider.status);
+  const shared = await call(u("hr"), "POST", "/api/registers/docs.files", { departmentId: hrDept.id, title: "Company holiday calendar", data: { folder: "General", sharing: "COMPANY" } });
+  const sharedForm = new FormData();
+  sharedForm.set("file", new Blob([PNG], { type: "image/png" }), "calendar.png");
+  const sharedUpload = await call(u("hr"), "POST", `/api/registers/docs.files/${shared.data.entry.id}/attachments`, sharedForm);
+  const sharedDownload = await call(u("finasst"), "GET", `/api/registers/docs.files/${shared.data.entry.id}/attachments/${sharedUpload.data.attachment.id}`);
+  check("A company-wide file can be downloaded by any department", sharedDownload.status === 200, sharedDownload.status);
   const noAttach = await call(u("store"), "POST", `/api/registers/logistics.vehicles/${vehicle.data.entry.id}/attachments`, form);
   check("Attachments only where the register allows them", noAttach.status === 404, noAttach.status);
 
