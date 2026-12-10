@@ -175,9 +175,7 @@ export default function BusinessLeadsWorkspace() {
       )}
       <section className="module-hero">
         <div>
-          <p className="eyebrow">Business Development / Leads and Contacts</p>
           <h1>{selected && !creating ? selected.organisation : "Leads and contacts"}</h1>
-          <p className="subheading">Department-scoped business contacts, follow-up, and lead status.</p>
         </div>
         {!selected && !creating && canManage && departments.length > 0 && (
           <button type="button" className="primary-button" onClick={() => { setValues(EMPTY); setCreating(true); setMessage(""); }}>
@@ -218,7 +216,7 @@ export default function BusinessLeadsWorkspace() {
       {loading ? <p role="status">Loading business leads...</p> : selected && !editing ? (
         <section className="detail-view">
           <h2>{selected.contactName}</h2>
-          <p>{selected.department.name} · {LABELS[selected.status]}</p>
+          <p>{selected.department.name}, {LABELS[selected.status]}</p>
           <p>Email: {selected.contactEmail || "Not provided"}</p>
           <p>Phone: {selected.contactPhone || "Not provided"}</p>
           <p>Follow-up: {selected.followUpDate?.slice(0, 10) || "Not scheduled"}</p>
@@ -226,7 +224,7 @@ export default function BusinessLeadsWorkspace() {
           <h3>Audit history</h3>
           {audit.map((entry) => (
             <div key={entry.id}>
-              <p>{new Date(entry.createdAt).toLocaleString()} · {entry.actorLabel || "Unknown"} · {entry.action}</p>
+              <p>{new Date(entry.createdAt).toLocaleString()}, {entry.actorLabel || "Unknown"}, {entry.action}</p>
               {isObject(entry.changes) && isObject(entry.changes.values) &&
                 Object.entries(entry.changes.values).map(([field, change]) =>
                   isObject(change) &&
@@ -246,7 +244,7 @@ export default function BusinessLeadsWorkspace() {
             setMessage("");
             void loadDetail(lead.id).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Lead could not be loaded."));
           }}>
-            <h3>{lead.organisation}</h3><p>{lead.contactName} · {LABELS[lead.status]}</p><small>{lead.department.name}</small><ArrowUpRight />
+            <h3>{lead.organisation}</h3><p>{lead.contactName}, {LABELS[lead.status]}</p><small>{lead.department.name}</small><ArrowUpRight />
           </button>)}
           {leads.length === 0 && !message && <p>No business leads are available in your department scope.</p>}
           </div>

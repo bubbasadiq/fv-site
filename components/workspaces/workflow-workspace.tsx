@@ -524,11 +524,7 @@ export default function WorkflowWorkspace({
       )}
       <section className="module-hero">
         <div>
-          <p className="eyebrow">{settings.label} / {page}</p>
           <h1>{selected ? selected.title : settings.label}</h1>
-          <p className="subheading">
-            Department-scoped requests, decisions, status changes, and audit history.
-          </p>
         </div>
         {!selected && permissions.canCreate && departments.length > 0 && (
           <button
@@ -564,7 +560,6 @@ export default function WorkflowWorkspace({
         <form className="workflow-panel" onSubmit={(event) => void createWorkflow(event)}>
           <div className="workflow-head">
             <div>
-              <p className="eyebrow">New workflow</p>
               <h2>Create {settings.label} record</h2>
             </div>
             <button
@@ -721,8 +716,7 @@ export default function WorkflowWorkspace({
         <section className="detail-view">
           <div className="detail-head">
             <div>
-              <p className="eyebrow">{selected.reference} · {selected.department.name}</p>
-              <h2>{selected.title}</h2>
+                            <h2>{selected.title}</h2>
               <p>{selected.description || selected.counterparty || "No additional description."}</p>
             </div>
             <span className={`badge ${statusTone(selected.status)}`}>
@@ -730,6 +724,7 @@ export default function WorkflowWorkspace({
             </span>
           </div>
           <div className="detail-columns">
+            <div><span>Reference</span><strong>{selected.reference}</strong></div>
             <div><span>Department</span><strong>{selected.department.name}</strong></div>
             <div><span>Requested by</span><strong>{selected.createdBy?.name || "Former user"}</strong></div>
             <div><span>Amount / payee or asset</span><strong>{selected.amount ? `${selected.currency} ${selected.amount}` : selected.counterparty || "Not recorded"}</strong></div>
@@ -776,8 +771,8 @@ export default function WorkflowWorkspace({
               <ol>
                 {auditEvents.map((event) => (
                   <li key={event.id}>
-                    <strong>{event.action}</strong> · {event.actorLabel || "Former user"}
-                    <p>{event.summary || "Workflow updated"} · {formatDate(event.createdAt)}</p>
+                    <strong>{event.action}</strong>, {event.actorLabel || "Former user"}
+                    <p>{event.summary || "Workflow updated"}, {formatDate(event.createdAt)}</p>
                     {typeof event.changes?.decisionNote === "string" && (
                       <p>Decision note: {event.changes.decisionNote}</p>
                     )}
@@ -823,14 +818,14 @@ export default function WorkflowWorkspace({
                   setMessage(error instanceof Error ? error.message : "Workflow details could not be loaded."),
                 )}
               >
-                <span className="record-id">{workflow.reference} · {workflow.department.name}</span>
+                <span className="record-id">{workflow.reference}, {workflow.department.name}</span>
                 <span className={`badge ${statusTone(workflow.status)}`}>
                   {STATUS_LABELS[workflow.status]}
                 </span>
                 <h3>{workflow.title}</h3>
                 <p>{workflow.counterparty || workflow.createdBy?.name || "Department workflow"}</p>
                 <small>
-                  {workflow.amount ? `${workflow.currency} ${workflow.amount} · ` : ""}
+                  {workflow.amount ? `${workflow.currency} ${workflow.amount}, ` : ""}
                   {formatDate(workflow.dueDate)}
                 </small>
                 <ArrowUpRight />

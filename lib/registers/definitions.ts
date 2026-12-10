@@ -228,7 +228,7 @@ export const REGISTERS: readonly RegisterDef[] = [
     prefix: "VEH",
     titleLabel: "Fleet number or name",
     fields: [
-      { key: "plateNumber", label: "Plate number", type: "text", required: true, maxLength: 20 },
+      { key: "plateNumber", label: "Plate number", type: "text", required: true, maxLength: 20, unique: true },
       { key: "vehicleType", label: "Type", type: "select", required: true, options: ["PICKUP", "SUV", "CAR", "BUS", "TRUCK", "TIPPER", "PLANT", "MOTORCYCLE", "OTHER"] },
       { key: "make", label: "Make", type: "text", required: true, maxLength: 60 },
       { key: "model", label: "Model", type: "text", required: true, maxLength: 60 },
@@ -259,7 +259,7 @@ export const REGISTERS: readonly RegisterDef[] = [
     titleLabel: "Driver full name",
     fields: [
       { key: "phone", label: "Phone", type: "phone", required: true },
-      { key: "licenceNumber", label: "Licence number", type: "text", required: true, maxLength: 40 },
+      { key: "licenceNumber", label: "Licence number", type: "text", required: true, maxLength: 40, unique: true },
       { key: "licenceClass", label: "Licence class", type: "text", maxLength: 20 },
       { key: "licenceExpiry", label: "Licence expiry", type: "date", required: true },
       { key: "assignedVehicle", label: "Assigned vehicle", type: "ref", ref: "logistics.vehicles" },
@@ -353,7 +353,7 @@ export const REGISTERS: readonly RegisterDef[] = [
     prefix: "EMP",
     titleLabel: "Full name",
     fields: [
-      { key: "staffId", label: "Staff ID", type: "text", required: true, maxLength: 30 },
+      { key: "staffId", label: "Staff ID", type: "text", required: true, maxLength: 30, unique: true },
       { key: "jobTitle", label: "Job title", type: "text", required: true },
       { key: "employmentType", label: "Employment type", type: "select", required: true, options: ["PERMANENT", "CONTRACT", "INTERN", "CASUAL"] },
       { key: "startDate", label: "Start date", type: "date", required: true },
@@ -595,7 +595,7 @@ export const REGISTERS: readonly RegisterDef[] = [
     prefix: "DOC",
     titleLabel: "Document title",
     fields: [
-      { key: "documentNumber", label: "Document number", type: "text", required: true, maxLength: 60 },
+      { key: "documentNumber", label: "Document number", type: "text", required: true, maxLength: 60, unique: true },
       { key: "category", label: "Category", type: "select", required: true, options: ["POLICY", "PROCEDURE", "CONTRACT", "DRAWING", "PERMIT", "CERTIFICATE", "REPORT", "CORRESPONDENCE", "OTHER"] },
       { key: "revision", label: "Revision", type: "text", maxLength: 20 },
       { key: "owner", label: "Document owner", type: "text", required: true },
@@ -649,7 +649,7 @@ export const REGISTERS: readonly RegisterDef[] = [
     prefix: "FRM",
     titleLabel: "Form name",
     fields: [
-      { key: "formCode", label: "Form code", type: "text", required: true, maxLength: 30 },
+      { key: "formCode", label: "Form code", type: "text", required: true, maxLength: 30, unique: true },
       { key: "purpose", label: "Purpose", type: "textarea", required: true, wide: true },
       { key: "owner", label: "Owner", type: "text" },
       { key: "formVersion", label: "Version", type: "text", maxLength: 20 },

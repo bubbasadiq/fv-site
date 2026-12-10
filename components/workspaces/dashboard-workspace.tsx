@@ -22,6 +22,9 @@ type DashboardCard = {
   statuses: Record<string, number>;
   supportingTotal?: number;
   supportingLabel?: string;
+  attentionLabel?: string;
+  module?: string;
+  page?: string;
 };
 
 type DashboardResponse = {
@@ -67,6 +70,16 @@ const CARD_ICONS: Record<string, typeof BarChart3> = {
   documents: FileText,
 };
 
+const MODULE_ICONS: Record<string, typeof BarChart3> = {
+  "Business Development": BriefcaseBusiness,
+  Procurement: BriefcaseBusiness,
+  "Inventory & Stores": Box,
+  HR: Users,
+  "Logistics & Assets": Truck,
+  "HSE & Incidents": ShieldCheck,
+  "Documents & Forms": FileText,
+};
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -90,7 +103,10 @@ function parseDashboardResponse(value: unknown): DashboardResponse {
       (card.supportingTotal !== undefined &&
         typeof card.supportingTotal !== "number") ||
       (card.supportingLabel !== undefined &&
-        typeof card.supportingLabel !== "string")
+        typeof card.supportingLabel !== "string") ||
+      (card.attentionLabel !== undefined && typeof card.attentionLabel !== "string") ||
+      (card.module !== undefined && typeof card.module !== "string") ||
+      (card.page !== undefined && typeof card.page !== "string")
     ) {
       throw new Error("The dashboard response was invalid.");
     }
@@ -113,6 +129,9 @@ function parseDashboardResponse(value: unknown): DashboardResponse {
       ...(card.supportingLabel !== undefined
         ? { supportingLabel: card.supportingLabel }
         : {}),
+      ...(typeof card.attentionLabel === "string" ? { attentionLabel: card.attentionLabel } : {}),
+      ...(typeof card.module === "string" ? { module: card.module } : {}),
+      ...(typeof card.page === "string" ? { page: card.page } : {}),
     });
   }
   return { cards };
@@ -173,23 +192,20 @@ export default function DashboardWorkspace({
   }, []);
 
   const shownCards = useMemo(() => {
-    if (!moduleLabel) return cards;
+    // The company overview keeps register cards to those with open work.
+    if (!moduleLabel) return cards.filter((card) => !card.key.startsWith("reg:") || card.attention > 0);
     const allowedKeys = MODULE_KEYS[moduleLabel] ?? [];
-    return cards.filter((card) => allowedKeys.includes(card.key));
+    return cards.filter((card) => allowedKeys.includes(card.key) || card.module === moduleLabel);
   }, [cards, moduleLabel]);
 
   const hasReportingSurface =
-    !moduleLabel || (MODULE_KEYS[moduleLabel]?.length ?? 0) > 0;
+    !moduleLabel || (MODULE_KEYS[moduleLabel]?.length ?? 0) > 0 || cards.some((card) => card.module === moduleLabel);
 
   return (
     <section className="dashboard-report" aria-label="Management reporting">
       <div className="module-toolbar">
         <div>
-          <p className="eyebrow">
-            {moduleLabel ? `${moduleLabel} / Dashboard` : "Management reporting"}
-          </p>
           <h2>{moduleLabel ? `${moduleLabel} snapshot` : "Live operational snapshot"}</h2>
-          <p>Counts include only records in your role-authorized department scope.</p>
         </div>
       </div>
 
@@ -205,17 +221,14 @@ export default function DashboardWorkspace({
       ) : !hasReportingSurface ? (
         <div className="empty-state">
           <Box />
-          <h3>Reporting is not available for this area yet</h3>
-          <p>
-            No sample figures are shown. Reporting for this area is still being
-            implemented.
-          </p>
+          <h3>Nothing to report yet</h3>
+          <p>Your role does not include reporting for this area.</p>
         </div>
       ) : shownCards.length > 0 ? (
         <div className="dashboard-metrics">
           {shownCards.map((card) => {
-            const Icon = CARD_ICONS[card.key] ?? BarChart3;
-            const destination = DESTINATIONS[card.key];
+            const Icon = CARD_ICONS[card.key] ?? (card.module ? MODULE_ICONS[card.module] : undefined) ?? BarChart3;
+            const destination: Destination | undefined = DESTINATIONS[card.key] ?? (card.module && card.page ? [card.module, card.page] : undefined);
             return (
               <article className="dashboard-metric" key={card.key}>
                 <div className="dashboard-metric-top">
@@ -225,9 +238,9 @@ export default function DashboardWorkspace({
                 <strong className="dashboard-metric-total">{card.total}</strong>
                 <p>
                   {card.attention}{" "}
-                  {card.key === "documents"
+                  {card.attentionLabel ?? (card.key === "documents"
                     ? "expiring in 30 days"
-                    : "items needing attention"}
+                    : "items needing attention")}
                 </p>
                 {card.supportingTotal !== undefined &&
                   card.supportingLabel && (
@@ -265,10 +278,10 @@ export default function DashboardWorkspace({
         </div>
       ) : (
         <div className="empty-state">
-          <h3>No reporting data is available in this scope</h3>
+          <h3>Nothing to report yet</h3>
           <p>
-            Your account has no permitted records in this area, or the area has
-            not yet been implemented as a database-backed workflow.
+            There are no records you can see in this area. Your role or
+            department may not include it.
           </p>
         </div>
       )}

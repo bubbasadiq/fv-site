@@ -75,14 +75,13 @@ export default function InventoryWorkspace({ page }: { page: string }) {
     "Stock Transfers": ["Stock transfers", "Stock moved between stores."],
     "Stock Counts": ["Stock counts", "Physical counts. Variances post as adjustments once a second person approves."],
   };
-  const [title, description] = titles[page] ?? [page, ""];
+  const [title] = titles[page] ?? [page, ""];
 
   return (
     <div className="module-page">
       <section className="module-hero">
         <div>
           <h1>{title}</h1>
-          <p className="subheading">{description}</p>
         </div>
       </section>
       {(error || message) && <p className="upload-message" role="status">{error || message}</p>}
@@ -519,10 +518,13 @@ function RequestsPage({ data, reload, notify }: PageProps) {
       <section className="detail-view">
         <button className="back-link" onClick={() => setSelected(null)}><ArrowLeft /> All material requests</button>
         <div className="detail-head">
-          <div><h2>{selected.project}</h2><p>{selected.reference}, {selected.department.name}, raised by {selected.createdBy?.name ?? "a former user"} on {fmtDate(selected.createdAt)}</p></div>
+          <div><h2>{selected.project}</h2></div>
           <span className={`badge ${tone(selected.status)}`}>{label(selected.status)}</span>
         </div>
         <div className="detail-columns">
+          <div><span>Reference</span><strong>{selected.reference}</strong></div>
+          <div><span>Department</span><strong>{selected.department.name}</strong></div>
+          <div><span>Raised by</span><strong>{selected.createdBy?.name ?? "Former user"}, {fmtDate(selected.createdAt)}</strong></div>
           <div><span>Required by</span><strong>{fmtDate(selected.requiredBy)}</strong></div>
           <div><span>Approved by</span><strong>{selected.approvedBy?.name ?? "Not yet approved"}</strong></div>
           {selected.notes && <div className="wide"><span>Notes</span><strong>{selected.notes}</strong></div>}
@@ -704,10 +706,16 @@ function CountsPage({ data, reload, notify }: PageProps) {
       <section className="detail-view">
         <button className="back-link" onClick={() => setSelected(null)}><ArrowLeft /> All stock counts</button>
         <div className="detail-head">
-          <div><h2>{selected.location.name}</h2><p>{selected.reference}, counted on {fmtDate(selected.countDate)} by {selected.createdBy?.name ?? "a former user"}{selected.postedBy ? `, posted by ${selected.postedBy.name}` : ""}</p></div>
+          <div><h2>{selected.location.name}</h2></div>
           <span className={`badge ${tone(selected.status)}`}>{label(selected.status)}</span>
         </div>
-        <p className="subheading">{variance} line{variance === 1 ? "" : "s"} with a variance. System quantities were captured when the count started.</p>
+        <div className="detail-columns">
+          <div><span>Reference</span><strong>{selected.reference}</strong></div>
+          <div><span>Count date</span><strong>{fmtDate(selected.countDate)}</strong></div>
+          <div><span>Counted by</span><strong>{selected.createdBy?.name ?? "Former user"}</strong></div>
+          <div><span>Posted by</span><strong>{selected.postedBy?.name ?? "Not posted"}</strong></div>
+          <div className="wide"><span>Variances</span><strong>{variance} line{variance === 1 ? "" : "s"} differ from the system quantity captured when the count started.</strong></div>
+        </div>
         <div className="admin-table" role="table">
           <div className="admin-row admin-head inv-row" role="row"><span>Item</span><span>System</span><span>Counted</span><span>Variance</span><span /></div>
           {selected.lines.map((line) => {

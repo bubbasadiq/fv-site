@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createAuthClient } from 'better-auth/react'
-import { ArrowLeft, ArrowUpRight, Bell, Box, BriefcaseBusiness, Check, ChevronDown, ChevronRight, CircleDollarSign, Download, FileText, FolderKanban, Grid2X2, LayoutDashboard, LogOut, Menu, Plus, Search, Settings2, ShieldCheck, Truck, Upload, Users, X, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Box, BriefcaseBusiness, Check, ChevronDown, ChevronRight, CircleDollarSign, Download, FileText, FolderKanban, Grid2X2, LayoutDashboard, LogOut, Menu, Plus, Search, Settings2, ShieldCheck, Truck, Upload, Users, X, type LucideIcon } from 'lucide-react'
 import ProjectsWorkspace from "@/components/workspaces/projects-workspace";
 import ProjectWorkWorkspace from "@/components/workspaces/project-workspace";
 import DashboardWorkspace from "@/components/workspaces/dashboard-workspace";
@@ -243,7 +243,7 @@ export default function Page({ user }: { user: CurrentUser }) {
           }) => ({
             id: record.id,
             title: record.title,
-            subtitle: `${record.moduleKey} · ${record.ownerName || "Unassigned"}`,
+            subtitle: `${record.moduleKey}, ${record.ownerName || "Unassigned"}`,
             status: record.status === "DRAFT" ? "Draft" : record.status,
             meta: record.description || `Created ${new Date(record.createdAt).toLocaleString()}`,
             tone: "blue",
@@ -303,7 +303,7 @@ export default function Page({ user }: { user: CurrentUser }) {
       const savedRecord: RecordItem = {
         id: record.id,
         title: record.title,
-        subtitle: `${record.moduleKey} · ${record.ownerName || "Unassigned"}`,
+        subtitle: `${record.moduleKey}, ${record.ownerName || "Unassigned"}`,
         status: record.status === "DRAFT" ? "Draft" : record.status,
         meta: record.description || `Created ${new Date(record.createdAt).toLocaleString()}`,
         tone: "blue",
@@ -324,7 +324,7 @@ export default function Page({ user }: { user: CurrentUser }) {
       setSavingRecord(false);
     }
   };
-  return <div className="app-shell"><aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobile ? 'sidebar-open' : ''}`}><div className="brand-row"><img className="brand-logo" src="https://hebbkx1anhila5yf.public.blob.vercel-storage.com/frontera%20logo-M14hZ0xwC4tq7uSd7xRaVHAN1caMEn.png" alt="Frontera Verde Nigeria" /><button className="icon-button sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}><Menu /></button><button className="icon-button mobile-close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div><nav className="nav-list" aria-label="Main navigation"><div className="nav-group workspace-group"><button type="button" className={`nav-group-head ${active === 'Home' || active === 'My Work' ? 'active' : ''}`} onClick={() => go('Home', 'Company Overview')} aria-label="Workspace"><LayoutDashboard /><span>Workspace</span></button></div><p className="nav-label nav-label-spaced">Modules</p>{modules.map(m => <div className="nav-group" key={m.label}><button type="button" className={`nav-group-head ${active === m.label ? 'active' : ''}`} onClick={() => { setExpanded(x => x.includes(m.label) ? x.filter(label => label !== m.label) : [...x, m.label]); if (active !== m.label) go(m.label, 'Dashboard') }}><m.icon /><span>{m.label}</span>{expanded.includes(m.label) ? <ChevronDown /> : <ChevronRight />}</button>{expanded.includes(m.label) && <div className="nav-children">{m.children.map(c => <button type="button" key={c} className={active === m.label && child === c ? 'current' : ''} onClick={event => { event.stopPropagation(); go(m.label, c) }}>{c}</button>)}</div>}</div>)}</nav><div className="sidebar-bottom">{user.isAdmin && <NavButton icon={Settings2} label="Administration" active={active === 'Administration'} onClick={() => go('Administration', 'Users')} />}<SignOutButton /><button type="button" className="profile-row" onClick={() => go('Account', 'My account')} title="My account and password"><span className="profile-avatar">{user.name.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase()}</span><span><strong>{user.name}</strong><small>{user.email}</small></span></button></div></aside><main className="main-content"><header className="topbar"><button className="icon-button menu-trigger" onClick={() => setMobile(true)} aria-label="Open navigation"><Menu /></button><div className="breadcrumbs">Frontera Verde <ChevronRight /> {active === 'Home' ? 'Company Overview' : `${active} / ${child}`}</div><div className="topbar-actions"><label className="search-box"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search records" aria-label="Search records" /><kbd>/</kbd></label><button className="icon-button" onClick={() => notify('Notifications are not available yet.')} aria-label="Notifications"><Bell /></button></div></header>{active === 'Home' ? <Home userName={user.name} go={go} /> : active === 'Administration' ? <AdminWorkspace currentUserEmail={user.email} /> : active === 'Account' ? <AccountWorkspace name={user.name} email={user.email} /> : <Workspace module={module ?? modules[0]} child={child} navigate={go} items={shown} statuses={statuses} filter={filter} setFilter={setFilter} form={form} setForm={setForm} selected={selected} setSelected={setSelected} title={title} setTitle={setTitle} description={description} setDescription={setDescription} createRecord={createRecord} notify={notify} recordsLoading={recordsLoading} />}{notice && <div className="toast" role="status"><Check /> {notice}</div>}</main></div>
+  return <div className="app-shell"><aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobile ? 'sidebar-open' : ''}`}><div className="brand-row"><img className="brand-logo" src="/brand/logo.svg" alt="Frontera Verde Nigeria" /><button className="icon-button sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}><Menu /></button><button className="icon-button mobile-close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div><nav className="nav-list" aria-label="Main navigation"><div className="nav-group workspace-group"><button type="button" className={`nav-group-head ${active === 'Home' || active === 'My Work' ? 'active' : ''}`} onClick={() => go('Home', 'Company Overview')} aria-label="Workspace"><LayoutDashboard /><span>Workspace</span></button></div><p className="nav-label nav-label-spaced">Modules</p>{modules.map(m => <div className="nav-group" key={m.label}><button type="button" className={`nav-group-head ${active === m.label ? 'active' : ''}`} onClick={() => { setExpanded(x => x.includes(m.label) ? x.filter(label => label !== m.label) : [...x, m.label]); if (active !== m.label) go(m.label, 'Dashboard') }}><m.icon /><span>{m.label}</span>{expanded.includes(m.label) ? <ChevronDown /> : <ChevronRight />}</button>{expanded.includes(m.label) && <div className="nav-children">{m.children.map(c => <button type="button" key={c} className={active === m.label && child === c ? 'current' : ''} onClick={event => { event.stopPropagation(); go(m.label, c) }}>{c}</button>)}</div>}</div>)}</nav><div className="sidebar-bottom">{user.isAdmin && <NavButton icon={Settings2} label="Administration" active={active === 'Administration'} onClick={() => go('Administration', 'Users')} />}<SignOutButton /><button type="button" className="profile-row" onClick={() => go('Account', 'My account')} title="My account and password"><span className="profile-avatar">{user.name.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase()}</span><span><strong>{user.name}</strong><small>{user.email}</small></span></button></div></aside><main className="main-content"><header className="topbar"><button className="icon-button menu-trigger" onClick={() => setMobile(true)} aria-label="Open navigation"><Menu /></button><div className="breadcrumbs">Frontera Verde <ChevronRight /> {active === 'Home' ? 'Company Overview' : `${active} / ${child}`}</div><div className="topbar-actions"><label className="search-box"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search records" aria-label="Search records" /><kbd>/</kbd></label></div></header>{active === 'Home' ? <Home userName={user.name} go={go} /> : active === 'Administration' ? <AdminWorkspace currentUserEmail={user.email} /> : active === 'Account' ? <AccountWorkspace name={user.name} email={user.email} /> : <Workspace module={module ?? modules[0]} child={child} navigate={go} items={shown} statuses={statuses} filter={filter} setFilter={setFilter} form={form} setForm={setForm} selected={selected} setSelected={setSelected} title={title} setTitle={setTitle} description={description} setDescription={setDescription} createRecord={createRecord} notify={notify} recordsLoading={recordsLoading} />}{notice && <div className="toast" role="status"><Check /> {notice}</div>}</main></div>
 }
 
 function Home({
@@ -338,11 +338,7 @@ function Home({
     <div className="page-content">
       <section className="welcome-row">
         <div>
-          <p className="eyebrow">Operations workspace</p>
           <h1>Welcome, {userName.split(/\s+/)[0]}</h1>
-          <p className="subheading">
-            Choose a functional area to view its live records and available workflows.
-          </p>
         </div>
       </section>
       <DashboardWorkspace navigate={go} />
@@ -364,13 +360,6 @@ function Home({
   )
 }
 
-function pagePurpose(module: Module, child: string) {
-  if (module.label === "Logistics & Assets" && child === "Vehicles") {
-    return "View and manage vehicle compliance documents for your assigned departments.";
-  }
-
-  return "Dedicated workflow is not yet available. Department-scoped generic records are shown below.";
-}
 
 type WorkspaceProps = {
   module: Module
@@ -473,9 +462,7 @@ function Workspace({
       </button>
       <section className="module-hero">
         <div>
-          <p className="eyebrow">{module.label} / {child}</p>
           <h1>{child === "Dashboard" ? module.label : child}</h1>
-          <p className="subheading">{pagePurpose(module, child)}</p>
         </div>
         <button
           className="primary-button"
@@ -512,7 +499,6 @@ function Workspace({
         <div className="workflow-panel">
           <div className="workflow-head">
             <div>
-              <p className="eyebrow">New workflow</p>
               <h2>Create {module.label} record</h2>
             </div>
             <button
@@ -586,7 +572,6 @@ function Workspace({
         <section className="detail-view">
           <div className="detail-head">
             <div>
-              <p className="eyebrow">Record detail</p>
               <h2>{selected.title}</h2>
               <p>{selected.subtitle}</p>
             </div>
@@ -818,11 +803,7 @@ function AssetDocuments() {
     <section className="asset-documents panel">
       <div className="panel-header">
         <div>
-          <p className="eyebrow">Vehicle compliance</p>
-          <h2>Required documents</h2>
-          <p className="subheading">
-            Vehicle reference: {vehicleRef}. Confirm this reference against the vehicle register.
-          </p>
+          <h2>Compliance documents for {vehicleRef}</h2>
         </div>
         <Badge tone={missingCount > 0 ? 'orange' : 'green'}>
           {loading ? 'Loading' : `${missingCount} missing`}
@@ -883,7 +864,7 @@ function AssetDocuments() {
               <div className="document-copy">
                 <strong>{item.type}</strong>
                 <small>
-                  {item.category} · {document?.originalFilename || 'No file uploaded'}
+                  {item.category}, {document?.originalFilename || 'No file uploaded'}
                 </small>
                 <small>
                   {document?.expiryDate
@@ -894,7 +875,7 @@ function AssetDocuments() {
                   <small>
                     Uploaded: {formatDate(document.uploadedAt)}
                     {document.uploadedBy?.name
-                      ? ` · By ${document.uploadedBy.name}`
+                      ? `, By ${document.uploadedBy.name}`
                       : ''}
                   </small>
                 )}

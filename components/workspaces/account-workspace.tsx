@@ -37,7 +37,6 @@ export default function AccountWorkspace({ name, email }: { name: string; email:
       <section className="module-hero">
         <div>
           <h1>My account</h1>
-          <p className="subheading">{name}, {email}</p>
         </div>
       </section>
       {message && <p className="upload-message" role="status">{message}</p>}
