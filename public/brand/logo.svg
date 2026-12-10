@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="220" height="44" viewBox="0 0 220 44" role="img" aria-label="Frontera Verde Nigeria">
-  <rect x="2" y="4" width="36" height="36" rx="8" fill="#1e6b4e"/>
+  <rect x="2" y="4" width="36" height="36" rx="8" fill="#001f9e"/>
   <path d="M11 30V14h12v3.4h-8.2v3.1h7.3v3.3h-7.3V30z" fill="#ffffff"/>
-  <path d="M23.6 14h4l3.2 11 3.2-11h4L32.8 30h-4z" fill="#d7eddf"/>
-  <text x="48" y="21" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#183b2c">Frontera Verde</text>
-  <text x="48" y="36" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" letter-spacing="1.6" fill="#5c7a6a">NIGERIA</text>
+  <path d="M23.6 14h4l3.2 11 3.2-11h4L32.8 30h-4z" fill="#b9c8ff"/>
+  <text x="48" y="21" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#172033">Frontera Verde</text>
+  <text x="48" y="36" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" letter-spacing="1.6" fill="#667085">NIGERIA</text>
 </svg>

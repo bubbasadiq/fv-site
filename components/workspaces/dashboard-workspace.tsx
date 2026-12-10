@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useMe } from "@/components/me-context";
+import { requestCreate } from "@/lib/ui/intents";
 import {
+  Plus,
   ArrowUpRight,
   BarChart3,
   BriefcaseBusiness,
@@ -152,6 +155,7 @@ export default function DashboardWorkspace({
   moduleLabel?: string;
   navigate: (module: string, page?: string) => void;
 }) {
+  const { me } = useMe();
   const [cards, setCards] = useState<DashboardCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -236,14 +240,15 @@ export default function DashboardWorkspace({
                   <span>{card.label}</span>
                 </div>
                 <strong className="dashboard-metric-total">{card.total}</strong>
-                <p>
+                <p className={card.attention === 0 ? "is-clear" : undefined}>
                   {card.attention}{" "}
                   {card.attentionLabel ?? (card.key === "documents"
                     ? "expiring in 30 days"
                     : "items needing attention")}
                 </p>
                 {card.supportingTotal !== undefined &&
-                  card.supportingLabel && (
+                  card.supportingLabel &&
+                  card.key !== "documents" && (
                     <small>
                       {card.supportingTotal} {card.supportingLabel.toLowerCase()}
                     </small>
@@ -261,17 +266,32 @@ export default function DashboardWorkspace({
                       ))}
                   </ul>
                 )}
-                {destination && (
-                  <button
-                    className="dashboard-link"
-                    type="button"
-                    onClick={() =>
-                      navigate(destination[0], destination[1])
-                    }
-                  >
-                    Open records <ArrowUpRight aria-hidden="true" />
-                  </button>
-                )}
+                {destination && (() => {
+                  const creatable = me?.creatable.find((kind) => kind.page === destination[1] && kind.module === destination[0] && kind.allowed);
+                  return (
+                    <div className="dashboard-actions">
+                      <button
+                        className="dashboard-link"
+                        type="button"
+                        onClick={() => navigate(destination[0], destination[1])}
+                      >
+                        Open records <ArrowUpRight aria-hidden="true" />
+                      </button>
+                      {creatable && (
+                        <button
+                          className="dashboard-new"
+                          type="button"
+                          onClick={() => {
+                            requestCreate(destination[1]);
+                            navigate(destination[0], destination[1]);
+                          }}
+                        >
+                          <Plus aria-hidden="true" /> New
+                        </button>
+                      )}
+                    </div>
+                  );
+                })()}
               </article>
             );
           })}

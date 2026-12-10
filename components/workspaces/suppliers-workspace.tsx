@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { usePageIntent } from "@/lib/ui/intents";
 import { ArrowLeft, Plus } from "lucide-react";
 
 type Supplier = {
@@ -94,6 +95,7 @@ export default function SuppliersWorkspace() {
       setMessage(savedId ? `Supplier saved, but refresh failed: ${reason}` : reason);
     } finally { setSaving(false); }
   }
+  usePageIntent("Vendor Register", canManage && departments.length > 0, { create: () => { setSelected(null); setValues(empty); setMode("create"); setMessage(""); } });
   return <div className="module-page">
     {selected && !mode && <button className="back-link" type="button" onClick={() => { setSelected(null); setMessage(""); }}><ArrowLeft /> Supplier register</button>}
     <section className="module-hero"><div><h1>{selected && !mode ? selected.name : "Supplier register"}</h1></div>

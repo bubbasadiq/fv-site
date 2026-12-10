@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { usePageIntent } from "@/lib/ui/intents";
 import { canTransitionOrder, isOrderStatus, type OrderStatus } from "@/lib/validation/purchase-orders";
 import SupplierInvoicesPanel, { isInvoice, type Invoice } from "@/components/workspaces/supplier-invoices-panel";
 
@@ -194,6 +195,7 @@ export default function PurchaseOrdersWorkspace() {
       setMessage(saved ? `Correction saved, but refresh failed: ${reason}` : reason);
     } finally { setSaving(false); }
   }
+  usePageIntent("Purchase Orders", canManage && departments.length > 0, { create: () => { setSelected(null); setRequestKey(newRequestKey()); setVarianceReason(""); setCreating(true); setMessage(""); } });
   return <div className="module-page">
     {selected && <button type="button" className="back-link" onClick={() => { setSelected(null); setNote(""); setDeliveryKey(""); setDeliveryDates({}); setReceiptKey(""); setReceiptLines({}); setCorrectingReceipt(null); }}>Purchase order register</button>}
     <section className="module-hero"><div><h1>{selected?.reference ?? "Purchase orders"}</h1></div>

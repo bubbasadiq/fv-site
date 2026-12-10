@@ -19,7 +19,16 @@ const SELECT = {
 
 function capabilities(count: { status: string; departmentId: string; createdByUserId: string | null }, access: InventoryAccess, userId: string) {
   const member = access.memberDepartmentIds.includes(count.departmentId);
+  const creator = count.createdByUserId === userId;
+  const waitingOn = count.status === "SUBMITTED" && !(member && access.canApprove && !creator)
+    ? creator
+      ? "You did this count, so someone else must post the adjustments."
+      : "Waiting for an approver to post the adjustments."
+    : count.status === "OPEN" && !(member && access.canManage)
+      ? "Stores staff are still counting."
+      : null;
   return {
+    waitingOn,
     canCount: count.status === "OPEN" && member && access.canManage,
     canSubmit: count.status === "OPEN" && member && access.canManage,
     canPost: count.status === "SUBMITTED" && member && access.canApprove && count.createdByUserId !== userId,

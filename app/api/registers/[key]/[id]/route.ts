@@ -3,14 +3,15 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getRegister } from "@/lib/registers/definitions";
 import {
-  availableTransitions,
-  canEditEntry,
-  canPerformTransition,
+  editBlockReason,
+  offeredTransitions,
+  transitionBlockReason,
   ENTRY_SELECT,
   getRegisterAccess,
   lockRegister,
   NO_STORE,
   resolveRefLabels,
+  verifyPeople,
   verifyRefs,
   verifyUnique,
 } from "@/lib/registers/server";
@@ -62,9 +63,10 @@ export async function GET(request: Request, context: Context) {
       {
         entry: {
           ...entry,
-          canEdit: canEditEntry(access, def, entry, session.user.id),
+          canEdit: editBlockReason(access, def, entry, session.user.id) === null,
+          editReason: editBlockReason(access, def, entry, session.user.id),
           canAttach: Boolean(def.attachments) && access.memberDepartmentIds.includes(entry.departmentId) && (access.canManage || (access.canCreate && entry.createdByUserId === session.user.id)),
-          transitions: availableTransitions(access, def, entry, session.user.id),
+          transitions: offeredTransitions(access, def, entry, session.user.id),
         },
         auditEvents,
         attachments,
@@ -99,12 +101,11 @@ export async function PATCH(request: Request, context: Context) {
       if (Object.keys(body).some((key) => !["action", "version", "title", "data"].includes(key))) {
         return NextResponse.json({ error: "The request contains unsupported fields." }, { status: 400 });
       }
-      if (!canEditEntry(access, def, entry, session.user.id)) {
-        return NextResponse.json({ error: "This record cannot be edited by you in its current status." }, { status: 403 });
-      }
+      const editReason = editBlockReason(access, def, entry, session.user.id);
+      if (editReason) return NextResponse.json({ error: editReason }, { status: 403 });
       const parsed = parseEntryInput(def, body.title, body.data);
       if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-      const refError = await verifyRefs(def, entry.departmentId, parsed.value.data);
+      const refError = (await verifyRefs(def, entry.departmentId, parsed.value.data)) ?? (await verifyPeople(def, entry.departmentId, parsed.value.data));
       if (refError) return NextResponse.json({ error: refError }, { status: 400 });
 
       const saved = await prisma.$transaction(async (tx) => {
@@ -142,12 +143,8 @@ export async function PATCH(request: Request, context: Context) {
       }
       const transition = (def.transitions[entry.status] ?? []).find((item) => item.to === body.status);
       if (!transition) return NextResponse.json({ error: "That status change is not allowed." }, { status: 400 });
-      if (!canPerformTransition(access, transition, entry, session.user.id)) {
-        const message = transition.level === "approve" && entry.createdByUserId === session.user.id
-          ? "You cannot approve a record you created."
-          : "You do not have permission to make this change.";
-        return NextResponse.json({ error: message }, { status: 403 });
-      }
+      const blocked = transitionBlockReason(access, def, transition, entry, session.user.id);
+      if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
       if (body.note !== undefined && body.note !== null && (typeof body.note !== "string" || body.note.trim().length > 1000)) {
         return NextResponse.json({ error: "Notes must be 1,000 characters or fewer." }, { status: 400 });
       }
@@ -155,13 +152,16 @@ export async function PATCH(request: Request, context: Context) {
       if (transition.requireNote && !note) {
         return NextResponse.json({ error: "A note is required for this change." }, { status: 400 });
       }
-      const guard = def.guards?.[transition.to]?.(entry.data as Record<string, unknown>);
+      const nextData = transition.noteField && note
+        ? { ...(entry.data as Record<string, unknown>), [transition.noteField]: note.slice(0, 5000) }
+        : (entry.data as Record<string, unknown>);
+      const guard = def.guards?.[transition.to]?.(nextData);
       if (guard) return NextResponse.json({ error: guard }, { status: 400 });
 
       const saved = await prisma.$transaction(async (tx) => {
         const changed = await tx.registerEntry.updateMany({
           where: { id: entry.id, version, status: entry.status },
-          data: { status: transition.to, version: { increment: 1 } },
+          data: { status: transition.to, version: { increment: 1 }, ...(transition.noteField ? { data: nextData as object } : {}) },
         });
         if (changed.count !== 1) throw new Conflict("This record changed. Reload before retrying.");
         await tx.auditEvent.create({

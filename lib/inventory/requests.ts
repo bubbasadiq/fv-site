@@ -39,7 +39,18 @@ export function requestCapabilities(row: RequestRow, access: InventoryAccess, us
   const member = access.memberDepartmentIds.includes(row.departmentId);
   const owner = member && access.canRequest && row.createdByUserId === userId;
   const nothingIssued = row.lines.every((line) => line.issuedQuantity === 0);
+  const creator = row.createdByUserId === userId;
+  let waitingOn: string | null = null;
+  if (row.status === "DRAFT" && !owner) waitingOn = "Only the person who raised this request can submit it.";
+  else if (row.status === "SUBMITTED") {
+    if (creator) waitingOn = "You raised this request, so someone else must approve it.";
+    else if (!access.canApprove) waitingOn = "Waiting for approval by a project manager, operations lead or the COO.";
+    else if (!member) waitingOn = "Only approvers in this request's department can approve it.";
+  } else if ((row.status === "APPROVED" || row.status === "PARTIALLY_ISSUED") && !(member && access.canManage)) {
+    waitingOn = "Approved. Waiting for stores to issue the stock.";
+  }
   return {
+    waitingOn,
     canEdit: row.status === "DRAFT" && owner,
     canSubmit: row.status === "DRAFT" && owner,
     canDecide: row.status === "SUBMITTED" && member && access.canApprove && row.createdByUserId !== userId,

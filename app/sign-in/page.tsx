@@ -61,7 +61,7 @@ export default function SignInPage() {
               required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-[#1e6b4e] focus:ring-1 focus:ring-[#1e6b4e]"
+              className="w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-[#001f9e] focus:ring-1 focus:ring-[#001f9e]"
             />
           </div>
 
@@ -77,7 +77,7 @@ export default function SignInPage() {
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-[#1e6b4e] focus:ring-1 focus:ring-[#1e6b4e]"
+              className="w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-[#001f9e] focus:ring-1 focus:ring-[#001f9e]"
             />
           </div>
 
@@ -90,7 +90,7 @@ export default function SignInPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-lg bg-[#1e6b4e] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#285d47] disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-[#001f9e] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#00187a] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? "Signing in..." : "Sign in"}
           </button>

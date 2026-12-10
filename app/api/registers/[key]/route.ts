@@ -4,13 +4,15 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getRegister } from "@/lib/registers/definitions";
 import {
-  availableTransitions,
-  canEditEntry,
+  createBlockReason,
+  editBlockReason,
+  offeredTransitions,
   ENTRY_SELECT,
   getRegisterAccess,
   lockRegister,
   NO_STORE,
   resolveRefLabels,
+  verifyPeople,
   verifyRefs,
   verifyUnique,
 } from "@/lib/registers/server";
@@ -53,14 +55,14 @@ export async function GET(request: Request, context: Context) {
 
     return NextResponse.json(
       {
-        entries: entries.map((entry) => ({
-          ...entry,
-          canEdit: canEditEntry(access, def, entry, session.user.id),
-          transitions: availableTransitions(access, def, entry, session.user.id),
-        })),
+        entries: entries.map((entry) => {
+          const editReason = editBlockReason(access, def, entry, session.user.id);
+          return { ...entry, canEdit: editReason === null, editReason, transitions: offeredTransitions(access, def, entry, session.user.id) };
+        }),
         refLabels,
         departments,
-        canCreate: access.canCreate && departments.length > 0,
+        canCreate: createBlockReason(access, def) === null,
+        createReason: createBlockReason(access, def),
       },
       { headers: NO_STORE },
     );
@@ -101,7 +103,7 @@ export async function POST(request: Request, context: Context) {
 
     const parsed = parseEntryInput(def, body.title, body.data);
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-    const refError = await verifyRefs(def, departmentId, parsed.value.data);
+    const refError = (await verifyRefs(def, departmentId, parsed.value.data)) ?? (await verifyPeople(def, departmentId, parsed.value.data));
     if (refError) return NextResponse.json({ error: refError }, { status: 400 });
 
     const reference = generateReference(def.prefix, randomUUID());

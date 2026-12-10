@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { usePageIntent } from "@/lib/ui/intents";
 import { ArrowLeft, ArrowUpRight, Plus, X } from "lucide-react";
 import { isLeadStatus, LEAD_TRANSITIONS, type LeadStatus } from "@/lib/validation/business-leads";
 
@@ -165,6 +166,8 @@ export default function BusinessLeadsWorkspace() {
       setSaving(false);
     }
   }
+
+  usePageIntent("Leads and Contacts", canManage && departments.length > 0, { create: () => { setSelected(null); setValues(EMPTY); setCreating(true); setMessage(""); } });
 
   return (
     <div className="module-page">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { usePageIntent } from "@/lib/ui/intents";
 import { ArrowLeft, ArrowUpRight, Check, Plus, X } from "lucide-react";
 import {
   canTransitionWorkflow,
@@ -514,6 +515,8 @@ export default function WorkflowWorkspace({
     }
     return permissions.canManage;
   }
+
+  usePageIntent(page, permissions.canCreate && departments.length > 0, { create: () => { setFormOpen(true); } });
 
   return (
     <div className="module-page">

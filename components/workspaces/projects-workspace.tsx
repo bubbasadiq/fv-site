@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { usePageIntent } from "@/lib/ui/intents";
 import { ArrowLeft, ArrowUpRight, Check, Clock3, Plus, X } from "lucide-react";
 import {
   isProjectStatus,
@@ -362,6 +363,8 @@ export default function ProjectsWorkspace() {
     setNextStatus(selected.status);
     setEditing(true);
   };
+
+  usePageIntent("Projects", canManage && departments.length > 0, { create: () => { setSelected(null); setShowForm(true); } });
 
   return (
     <div className="module-page">

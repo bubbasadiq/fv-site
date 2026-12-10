@@ -85,6 +85,10 @@ function parseField(field: FieldDef, raw: unknown): Result<string | number | nul
       if (raw !== "YES" && raw !== "NO") return fail("must be Yes or No.");
       return { ok: true, value: raw };
     }
+    case "user": {
+      if (typeof raw !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(raw)) return fail("must be a valid person.");
+      return { ok: true, value: raw };
+    }
     case "ref": {
       if (typeof raw !== "string" || !UUID_PATTERN.test(raw)) return fail("must reference a valid record.");
       return { ok: true, value: raw.toLowerCase() };

@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowUpRight, Check, Download, Pencil, Plus, Upload, X } from "lucide-react";
 import { getRegister } from "@/lib/registers/definitions";
-import { humanize, optionLabel, statusLabel, statusTone, type FieldDef, type RegisterDef, type TransitionDef } from "@/lib/registers/types";
+import { humanize, optionLabel, statusLabel, statusTone, type FieldDef, type OfferedTransition, type RegisterDef } from "@/lib/registers/types";
+import { usePageIntent } from "@/lib/ui/intents";
 
 type Department = { id: string; name: string };
 type Entry = {
@@ -19,9 +20,11 @@ type Entry = {
   createdAt: string;
   updatedAt: string;
   canEdit: boolean;
+  editReason?: string | null;
   canAttach?: boolean;
-  transitions: TransitionDef[];
+  transitions: OfferedTransition[];
 };
+type Person = { id: string; name: string; departmentIds: string[] };
 type AuditEvent = { id: string; action: string; actorLabel: string | null; summary: string | null; changes: Record<string, unknown> | null; createdAt: string };
 type Attachment = { id: string; originalFilename: string; contentType: string; sizeBytes: number; createdAt: string; uploadedBy: { name: string } | null };
 type RefOption = { id: string; label: string; departmentId: string };
@@ -49,6 +52,8 @@ function formatValue(field: FieldDef, entry: Pick<Entry, "data">, refLabels: Rec
       return optionLabel(field, String(value));
     case "ref":
       return refLabels[String(value)] ?? "Record unavailable";
+    case "user":
+      return refLabels[String(value)] ?? "Former member";
     case "integer":
     case "decimal":
       return Number(value).toLocaleString("en-NG");
@@ -69,6 +74,7 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
   const [refLabels, setRefLabels] = useState<Record<string, string>>({});
   const [departments, setDepartments] = useState<Department[]>([]);
   const [canCreate, setCanCreate] = useState(false);
+  const [createReason, setCreateReason] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [query, setQuery] = useState("");
@@ -81,13 +87,14 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const result = await readJson<{ entries: Entry[]; refLabels: Record<string, string>; departments: Department[]; canCreate: boolean }>(
+      const result = await readJson<{ entries: Entry[]; refLabels: Record<string, string>; departments: Department[]; canCreate: boolean; createReason: string | null }>(
         await fetch(`/api/registers/${def.key}`, { cache: "no-store" }),
       );
       setEntries(result.entries);
       setRefLabels(result.refLabels);
       setDepartments(result.departments);
       setCanCreate(result.canCreate);
+      setCreateReason(result.createReason);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Records could not be loaded.");
     } finally {
@@ -119,6 +126,18 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
     }
   }, [def.key]);
 
+  usePageIntent(def.page, !loading, {
+    create: () => {
+      if (canCreate) {
+        setMode("create");
+        setMessage("");
+      } else if (createReason) {
+        setMessage(createReason);
+      }
+    },
+    open: (id) => void openDetail(id),
+  });
+
   const shown = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return entries.filter((entry) => {
@@ -141,17 +160,20 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
     <div className="module-page">
       {mode !== "list" && (
         <button className="back-link" onClick={() => { setMode("list"); setSelected(null); setMessage(""); }}>
-          <ArrowLeft /> All {def.page.toLowerCase()}
+          <ArrowLeft /> Back to {def.page}
         </button>
       )}
       <section className="module-hero">
         <div>
           <h1>{def.page}</h1>
         </div>
-        {mode === "list" && canCreate && (
-          <button className="primary-button" onClick={() => { setMode("create"); setMessage(""); }}>
-            <Plus /> New {def.noun}
-          </button>
+        {mode === "list" && (
+          <div className="hero-action">
+            <button className="primary-button" disabled={!canCreate || loading} onClick={() => { setMode("create"); setMessage(""); }}>
+              <Plus /> New {def.noun}
+            </button>
+            {!loading && !canCreate && createReason && <small className="action-reason">{createReason}</small>}
+          </div>
         )}
       </section>
 
@@ -203,11 +225,6 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
 
       {mode === "list" && (
         <>
-          {!loading && departments.length === 0 && (
-            <div className="document-notice">
-              <span>You are not assigned to a department for this register, so you can view permitted records but not add new ones.</span>
-            </div>
-          )}
           <div className="module-toolbar">
             <div>
               <h2>{entries.length} {entries.length === 1 ? def.noun : `${def.noun}s`}</h2>
@@ -271,6 +288,26 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
   );
 }
 
+function usePeople(def: RegisterDef) {
+  const [people, setPeople] = useState<Person[] | "unavailable" | undefined>(undefined);
+  useEffect(() => {
+    if (!def.fields.some((field) => field.type === "user")) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const result = await readJson<{ people: Person[] }>(await fetch(`/api/registers/${def.key}/people`, { cache: "no-store" }));
+        if (!cancelled) setPeople(result.people);
+      } catch {
+        if (!cancelled) setPeople("unavailable");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [def]);
+  return people;
+}
+
 function useRefOptions(def: RegisterDef) {
   const [options, setOptions] = useState<Record<string, RefOption[] | "unavailable">>({});
   useEffect(() => {
@@ -321,6 +358,7 @@ function EntryForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const refOptions = useRefOptions(def);
+  const people = usePeople(def);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -383,6 +421,7 @@ function EntryForm({
               value={values[field.key] ?? ""}
               onChange={(value) => setValues((current) => ({ ...current, [field.key]: value }))}
               refOptions={field.type === "ref" ? refOptions[field.ref!] : undefined}
+              people={field.type === "user" ? people : undefined}
               departmentId={entry?.departmentId ?? departmentId}
             />
             {field.help && <small>{field.help}</small>}
@@ -404,15 +443,27 @@ function FieldInput({
   value,
   onChange,
   refOptions,
+  people,
   departmentId,
 }: {
   field: FieldDef;
   value: string;
   onChange: (value: string) => void;
   refOptions?: RefOption[] | "unavailable";
+  people?: Person[] | "unavailable";
   departmentId: string;
 }) {
   switch (field.type) {
+    case "user": {
+      if (people === "unavailable") return <select disabled><option>People could not be loaded</option></select>;
+      const options = (people ?? []).filter((person) => person.departmentIds.includes(departmentId));
+      return (
+        <select value={value} onChange={(event) => onChange(event.target.value)} required={field.required}>
+          <option value="">{people ? (options.length ? "Select a person..." : "No one else in this department") : "Loading..."}</option>
+          {options.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
+        </select>
+      );
+    }
     case "textarea":
       return <textarea value={value} onChange={(event) => onChange(event.target.value)} maxLength={field.maxLength ?? 5000} required={field.required} />;
     case "select":
@@ -485,9 +536,15 @@ function EntryDetail({
 }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const needsNote = entry.transitions.some((transition) => transition.requireNote);
+  const allowed = entry.transitions.filter((transition) => transition.allowed);
+  const blocked = entry.transitions.filter((transition) => !transition.allowed);
+  const needsNote = allowed.some((transition) => transition.requireNote);
+  const noteLabel = allowed.some((transition) => transition.noteField)
+    ? "Note or outcome (required for some actions)"
+    : "Note (required for some actions)";
+  const reasons = [...new Set(blocked.map((transition) => transition.reason).filter((reason): reason is string => Boolean(reason)))];
 
-  async function transition(target: TransitionDef) {
+  async function transition(target: OfferedTransition) {
     if (target.requireNote && !note.trim()) {
       onError(`Add a note before you ${target.label.toLowerCase()}.`);
       return;
@@ -543,17 +600,17 @@ function EntryDetail({
         ))}
       </div>
 
-      {(entry.canEdit || entry.transitions.length > 0) && (
-        <>
+      {(entry.canEdit || entry.editReason || entry.transitions.length > 0) && (
+        <div className="action-panel">
           {needsNote && (
-            <label>
-              Note (required for some actions)
+            <label className="action-note">
+              {noteLabel}
               <textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} disabled={busy} />
             </label>
           )}
           <div className="form-actions">
-            {entry.canEdit && (
-              <button className="secondary-button" type="button" onClick={onEdit} disabled={busy}>
+            {(entry.canEdit || (entry.editReason && def.editable.includes(entry.status))) && (
+              <button className="secondary-button" type="button" onClick={onEdit} disabled={busy || !entry.canEdit} title={entry.editReason ?? undefined}>
                 <Pencil /> Edit
               </button>
             )}
@@ -561,15 +618,22 @@ function EntryDetail({
               <button
                 key={target.to}
                 type="button"
-                className={target.level === "approve" || /(Approve|Accept|Mark completed|Mark won|Mark awarded)/.test(target.label) ? "primary-button" : "secondary-button"}
-                disabled={busy}
+                className={target.level === "approve" || /(Approve|Accept|Mark completed|Mark done|Mark won|Mark awarded)/.test(target.label) ? "primary-button" : "secondary-button"}
+                disabled={busy || !target.allowed}
+                title={target.reason ?? undefined}
                 onClick={() => void transition(target)}
               >
                 {target.label}
               </button>
             ))}
           </div>
-        </>
+          {(reasons.length > 0 || (!entry.canEdit && entry.editReason && def.editable.includes(entry.status))) && (
+            <ul className="action-reasons">
+              {reasons.map((reason) => <li key={reason}>{reason}</li>)}
+              {!entry.canEdit && entry.editReason && def.editable.includes(entry.status) && !reasons.includes(entry.editReason) && <li>{entry.editReason}</li>}
+            </ul>
+          )}
+        </div>
       )}
 
       {def.attachments && (

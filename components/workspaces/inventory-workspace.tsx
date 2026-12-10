@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, Check, Plus, Trash2, X } from "lucide-react";
+import { usePageIntent } from "@/lib/ui/intents";
 
 type Department = { id: string; name: string };
 type Location = { id: string; code: string; name: string; site: string | null; active: boolean; departmentId: string };
@@ -22,6 +23,7 @@ type MaterialRequest = {
   id: string; reference: string; project: string; requiredBy: string | null; notes: string | null; status: string; version: number; departmentId: string; createdAt: string;
   department: { name: string }; createdBy: { name: string } | null; approvedBy: { name: string } | null; lines: RequestLine[];
   canEdit: boolean; canSubmit: boolean; canDecide: boolean; canCancel: boolean; canIssue: boolean; canClose: boolean;
+  waitingOn: string | null;
 };
 type CountSummary = { id: string; reference: string; countDate: string; status: string; location: { code: string; name: string }; department: { name: string }; createdBy: { name: string } | null; lineCount: number; countedLines: number; varianceLines: number };
 type CountDetail = {
@@ -29,6 +31,7 @@ type CountDetail = {
   location: { code: string; name: string }; createdBy: { name: string } | null; postedBy: { name: string } | null;
   lines: { itemId: string; systemQuantity: number; countedQuantity: number | null; item: { code: string; name: string; unit: string } }[];
   canCount: boolean; canSubmit: boolean; canPost: boolean; canReturn: boolean; canCancel: boolean;
+  waitingOn: string | null;
 };
 type AuditEvent = { id: string; summary: string | null; actorLabel: string | null; createdAt: string; changes: Record<string, unknown> | null };
 
@@ -106,6 +109,21 @@ export default function InventoryWorkspace({ page }: { page: string }) {
 
 type PageProps = { data: Overview; reload: () => Promise<void>; notify: (message: string) => void };
 
+function blockReason(data: Overview, allowed: boolean, roleReason: string): string | null {
+  if (data.departments.length === 0) return "You are not in a department with stores. Ask an administrator to add you to one.";
+  return allowed ? null : roleReason;
+}
+
+/** A button that stays visible when unavailable, with the reason underneath. */
+function GatedButton({ reason, className = "primary-button", onClick, children }: { reason: string | null; className?: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <span className="hero-action">
+      <button className={className} disabled={reason !== null} title={reason ?? undefined} onClick={onClick}>{children}</button>
+      {reason && <small className="action-reason">{reason}</small>}
+    </span>
+  );
+}
+
 function NoDepartment({ data }: { data: Overview }) {
   return data.departments.length === 0 ? (
     <div className="document-notice"><span>You are not assigned to a department with stores, so you can view stock but not change it.</span></div>
@@ -140,7 +158,7 @@ function OverviewPage({ data, reload, notify }: PageProps) {
           <div className="filter-row">
             <label className="filter-select">Search<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Code or name" /></label>
             <button className={lowOnly ? "filter active" : "filter"} onClick={() => setLowOnly((value) => !value)}>Reorder needed</button>
-            {data.capabilities.canManage && <button className="primary-button" onClick={() => setReceiving(true)}><Plus /> Receive stock</button>}
+            <GatedButton reason={blockReason(data, data.capabilities.canManage, "Only stores staff can receive stock.")} onClick={() => setReceiving(true)}><Plus /> Receive stock</GatedButton>
           </div>
         </div>
       )}
@@ -313,7 +331,7 @@ function MovementsPage({ kind, data, reload, notify }: PageProps & { kind: "ISSU
       ) : (
         <div className="module-toolbar">
           <div><h2>{rows.length} {kind === "ISSUE" ? "issue lines" : "transfer lines"}</h2><p>{kind === "ISSUE" ? "Issue against an approved material request from Material Requests, or issue directly here." : "Both stores must belong to the same department."}</p></div>
-          {data.capabilities.canManage && <button className="primary-button" onClick={() => setCreating(true)}><Plus /> {kind === "ISSUE" ? "Issue stock" : "Transfer stock"}</button>}
+          <GatedButton reason={blockReason(data, data.capabilities.canManage, "Only stores staff can move stock.")} onClick={() => setCreating(true)}><Plus /> {kind === "ISSUE" ? "Issue stock" : "Transfer stock"}</GatedButton>
         </div>
       )}
       <div className="admin-table" role="table">
@@ -365,7 +383,7 @@ function ItemsPage({ data, reload, notify }: PageProps) {
       {addingStore && <StoreForm data={data} onCancel={() => setAddingStore(false)} onSaved={async (text) => { setAddingStore(false); notify(text); await reload(); }} />}
       <div className="module-toolbar">
         <div><h2>Stores</h2><p>Each store belongs to one department.</p></div>
-        {data.capabilities.canManage && !addingStore && <button className="secondary-button" onClick={() => setAddingStore(true)}><Plus /> New store</button>}
+        {!addingStore && <GatedButton className="secondary-button" reason={blockReason(data, data.capabilities.canManage, "Only stores staff can add stores.")} onClick={() => setAddingStore(true)}><Plus /> New store</GatedButton>}
       </div>
       <div className="admin-table" role="table">
         {data.locations.map((location) => (
@@ -381,7 +399,7 @@ function ItemsPage({ data, reload, notify }: PageProps) {
         <div><h2>{data.items.length} items</h2><p>Item codes are unique within a department.</p></div>
         <div className="filter-row">
           <label className="filter-select">Search<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Code or name" /></label>
-          {data.capabilities.canManage && !editing && <button className="primary-button" onClick={() => setEditing("new")}><Plus /> New item</button>}
+          {!editing && <GatedButton reason={blockReason(data, data.capabilities.canManage, "Only stores staff can add items.")} onClick={() => setEditing("new")}><Plus /> New item</GatedButton>}
         </div>
       </div>
       <div className="admin-table" role="table">
@@ -500,6 +518,17 @@ function RequestsPage({ data, reload, notify }: PageProps) {
     setIssuing(false);
     setNote("");
   }, []);
+  usePageIntent("Material Requests", true, {
+    create: () => {
+      if (data.capabilities.canRequest) {
+        setSelected(null);
+        setCreating(true);
+      } else {
+        notify(blockReason(data, false, "Your role cannot raise material requests.") ?? "");
+      }
+    },
+    open: (id) => void open(id),
+  });
 
   async function act(action: string) {
     if (!selected) return;
@@ -545,6 +574,7 @@ function RequestsPage({ data, reload, notify }: PageProps) {
           <MovementForm kind="ISSUE" data={data} request={selected} onCancel={() => setIssuing(false)} onSaved={async (reference) => { notify(`Issued ${reference}.`); await Promise.all([load(), reload()]); await open(selected.id); }} />
         ) : (
           <>
+            {selected.waitingOn && <p className="access-note">{selected.waitingOn}</p>}
             {(selected.canDecide || selected.canCancel || selected.canClose) && (
               <label>Note (required to reject, cancel or close short)<textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} /></label>
             )}
@@ -576,7 +606,7 @@ function RequestsPage({ data, reload, notify }: PageProps) {
         <div><h2>{requests.length} material requests</h2><p>{requests.filter((request) => request.status === "SUBMITTED").length} waiting for approval, {requests.filter((request) => request.status === "APPROVED" || request.status === "PARTIALLY_ISSUED").length} waiting for stores.</p></div>
         <div className="filter-row">
           <label className="filter-select">Status<select value={filter} onChange={(event) => setFilter(event.target.value)}>{statuses.map((status) => <option key={status} value={status}>{status === "ALL" ? "All statuses" : label(status)}</option>)}</select></label>
-          {data.capabilities.canRequest && !creating && <button className="primary-button" onClick={() => setCreating(true)}><Plus /> New request</button>}
+          {!creating && <GatedButton reason={blockReason(data, data.capabilities.canRequest, "Your role cannot raise material requests.")} onClick={() => setCreating(true)}><Plus /> New request</GatedButton>}
         </div>
       </div>
       <div className="record-grid">
@@ -662,6 +692,7 @@ function CountsPage({ data, reload, notify }: PageProps) {
     setEntries(Object.fromEntries(result.count.lines.map((line) => [line.itemId, line.countedQuantity === null ? "" : String(line.countedQuantity)])));
     setNote("");
   }, []);
+  usePageIntent("Stock Counts", true, { open: (id) => void open(id) });
 
   async function start(event: FormEvent) {
     event.preventDefault();
@@ -732,6 +763,7 @@ function CountsPage({ data, reload, notify }: PageProps) {
             );
           })}
         </div>
+        {selected.waitingOn && <p className="access-note">{selected.waitingOn}</p>}
         {(selected.canSubmit || selected.canPost || selected.canReturn || selected.canCancel) && (
           <label>Note (required to return or cancel)<textarea value={note} onChange={(event) => setNote(event.target.value)} maxLength={1000} /></label>
         )}
@@ -762,7 +794,7 @@ function CountsPage({ data, reload, notify }: PageProps) {
       )}
       <div className="module-toolbar">
         <div><h2>{counts.length} stock counts</h2><p>The person who counts cannot post their own adjustments.</p></div>
-        {data.capabilities.canManage && !starting && <button className="primary-button" onClick={() => setStarting(true)}><Plus /> Start count</button>}
+        {!starting && <GatedButton reason={blockReason(data, data.capabilities.canManage, "Only stores staff can start a count.")} onClick={() => setStarting(true)}><Plus /> Start count</GatedButton>}
       </div>
       <div className="record-grid">
         {counts.map((count) => (
