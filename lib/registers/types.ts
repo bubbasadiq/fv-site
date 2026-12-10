@@ -12,7 +12,8 @@ export type FieldType =
   | "yesno"
   | "email"
   | "phone"
-  | "ref";
+  | "ref"
+  | "user";
 
 export type FieldDef = {
   key: string;
@@ -28,7 +29,7 @@ export type FieldDef = {
   maxLength?: number;
   /** No two records in this register may share this value (case-insensitive). */
   unique?: boolean;
-  /** ref: key of the register whose entries this field points to. */
+  /** ref: key of the register whose entries this field points to. user: a person in the record's department. */
   ref?: string;
   wide?: boolean;
   help?: string;
@@ -39,15 +40,21 @@ export type FieldDef = {
  * owner: the creator (with create permission) or anyone with manage permission.
  * manage: manage permission.
  * approve: approve permission, and never the entry's creator.
+ * assignee: the person named in the register's assignee field, or anyone with manage permission.
  */
-export type TransitionLevel = "owner" | "manage" | "approve";
+export type TransitionLevel = "owner" | "manage" | "approve" | "assignee";
 
 export type TransitionDef = {
   to: string;
   level: TransitionLevel;
   label: string;
   requireNote?: boolean;
+  /** Saves the required note into this data field, for example an outcome. */
+  noteField?: string;
 };
+
+/** A transition as offered to one user: allowed, or blocked with a reason. */
+export type OfferedTransition = TransitionDef & { allowed: boolean; reason: string | null };
 
 export type RegisterDef = {
   key: string;
@@ -77,6 +84,10 @@ export type RegisterDef = {
   /** Field keys shown on list cards, in order. */
   summary: readonly string[];
   attachments?: boolean;
+  /** Field key of a user field whose person may make assignee-level changes. */
+  assigneeField?: string;
+  /** Holders of the manage permission may also create entries (for example the COO assigning actions). */
+  managersCanCreate?: boolean;
   /** Cross-field rules. Return an error message or null. */
   validate?: (data: Record<string, unknown>) => string | null;
   /** Rules checked before entering a status. Return an error message or null. */

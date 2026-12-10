@@ -14,6 +14,9 @@ import RegisterWorkspace from "@/components/workspaces/register-workspace";
 import AdminWorkspace from "@/components/workspaces/admin-workspace";
 import AccountWorkspace from "@/components/workspaces/account-workspace";
 import InventoryWorkspace from "@/components/workspaces/inventory-workspace";
+import MyWorkWorkspace from "@/components/workspaces/my-work-workspace";
+import QuickCreate from "@/components/quick-create";
+import { MeProvider, useCreatable } from "@/components/me-context";
 import { registerForPage } from "@/lib/registers/definitions";
 import type { WorkflowModule } from "@/lib/validation/workflows";
 import type { ProjectWorkItemType } from "@/lib/validation/project-work";
@@ -21,7 +24,7 @@ import type { ProjectWorkItemType } from "@/lib/validation/project-work";
 type RecordItem = { id: string; title: string; subtitle: string; status: string; meta: string; tone: string }
 type Module = { label: string; icon: LucideIcon; children: string[] }
 const modules: Module[] = [
-  { label: 'Operations', icon: LayoutDashboard, children: ['Dashboard', 'Operational Records'] },
+  { label: 'Operations', icon: LayoutDashboard, children: ['Dashboard', 'Action Tracker', 'Operational Records'] },
   { label: 'Business Development', icon: Grid2X2, children: ['Dashboard', 'Leads and Contacts', 'Opportunities', 'Tenders', 'Proposals'] },
   { label: 'Projects & Construction', icon: FolderKanban, children: ['Dashboard', 'Projects', 'Tasks and Assignments', 'Site Diary', 'Site Reports', 'Issues and Corrective Actions'] },
   { label: 'Procurement', icon: BriefcaseBusiness, children: ['Dashboard', 'Purchase Requests', 'Supplier Quotations', 'Quotation Comparisons', 'Purchase Orders', 'Goods Receipt', 'Vendor Register'] },
@@ -324,7 +327,7 @@ export default function Page({ user }: { user: CurrentUser }) {
       setSavingRecord(false);
     }
   };
-  return <div className="app-shell"><aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobile ? 'sidebar-open' : ''}`}><div className="brand-row"><img className="brand-logo" src="/brand/logo.svg" alt="Frontera Verde Nigeria" /><button className="icon-button sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}><Menu /></button><button className="icon-button mobile-close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div><nav className="nav-list" aria-label="Main navigation"><div className="nav-group workspace-group"><button type="button" className={`nav-group-head ${active === 'Home' || active === 'My Work' ? 'active' : ''}`} onClick={() => go('Home', 'Company Overview')} aria-label="Workspace"><LayoutDashboard /><span>Workspace</span></button></div><p className="nav-label nav-label-spaced">Modules</p>{modules.map(m => <div className="nav-group" key={m.label}><button type="button" className={`nav-group-head ${active === m.label ? 'active' : ''}`} onClick={() => { setExpanded(x => x.includes(m.label) ? x.filter(label => label !== m.label) : [...x, m.label]); if (active !== m.label) go(m.label, 'Dashboard') }}><m.icon /><span>{m.label}</span>{expanded.includes(m.label) ? <ChevronDown /> : <ChevronRight />}</button>{expanded.includes(m.label) && <div className="nav-children">{m.children.map(c => <button type="button" key={c} className={active === m.label && child === c ? 'current' : ''} onClick={event => { event.stopPropagation(); go(m.label, c) }}>{c}</button>)}</div>}</div>)}</nav><div className="sidebar-bottom">{user.isAdmin && <NavButton icon={Settings2} label="Administration" active={active === 'Administration'} onClick={() => go('Administration', 'Users')} />}<SignOutButton /><button type="button" className="profile-row" onClick={() => go('Account', 'My account')} title="My account and password"><span className="profile-avatar">{user.name.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase()}</span><span><strong>{user.name}</strong><small>{user.email}</small></span></button></div></aside><main className="main-content"><header className="topbar"><button className="icon-button menu-trigger" onClick={() => setMobile(true)} aria-label="Open navigation"><Menu /></button><div className="breadcrumbs">Frontera Verde <ChevronRight /> {active === 'Home' ? 'Company Overview' : `${active} / ${child}`}</div><div className="topbar-actions"><label className="search-box"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search records" aria-label="Search records" /><kbd>/</kbd></label></div></header>{active === 'Home' ? <Home userName={user.name} go={go} /> : active === 'Administration' ? <AdminWorkspace currentUserEmail={user.email} /> : active === 'Account' ? <AccountWorkspace name={user.name} email={user.email} /> : <Workspace module={module ?? modules[0]} child={child} navigate={go} items={shown} statuses={statuses} filter={filter} setFilter={setFilter} form={form} setForm={setForm} selected={selected} setSelected={setSelected} title={title} setTitle={setTitle} description={description} setDescription={setDescription} createRecord={createRecord} notify={notify} recordsLoading={recordsLoading} />}{notice && <div className="toast" role="status"><Check /> {notice}</div>}</main></div>
+  return <MeProvider><div className="app-shell"><aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobile ? 'sidebar-open' : ''}`}><div className="brand-row"><img className="brand-logo" src="/brand/logo.svg" alt="Frontera Verde Nigeria" /><button className="icon-button sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}><Menu /></button><button className="icon-button mobile-close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div><nav className="nav-list" aria-label="Main navigation"><div className="nav-group workspace-group"><button type="button" className={`nav-group-head ${active === 'Home' || active === 'My Work' ? 'active' : ''}`} onClick={() => go('Home', 'Company Overview')} aria-label="Workspace"><LayoutDashboard /><span>Workspace</span></button><div className="nav-children"><button type="button" className={active === 'Home' ? 'current' : ''} onClick={() => go('Home', 'Company Overview')}>Company Overview</button><button type="button" className={active === 'My Work' ? 'current' : ''} onClick={() => go('My Work', 'My Work')}>My Work</button></div></div><p className="nav-label nav-label-spaced">Modules</p>{modules.map(m => <div className="nav-group" key={m.label}><button type="button" className={`nav-group-head ${active === m.label ? 'active' : ''}`} onClick={() => { setExpanded(x => x.includes(m.label) ? x.filter(label => label !== m.label) : [...x, m.label]); if (active !== m.label) go(m.label, 'Dashboard') }}><m.icon /><span>{m.label}</span>{expanded.includes(m.label) ? <ChevronDown /> : <ChevronRight />}</button>{expanded.includes(m.label) && <div className="nav-children">{m.children.map(c => <button type="button" key={c} className={active === m.label && child === c ? 'current' : ''} onClick={event => { event.stopPropagation(); go(m.label, c) }}>{c}</button>)}</div>}</div>)}</nav><div className="sidebar-bottom">{user.isAdmin && <NavButton icon={Settings2} label="Administration" active={active === 'Administration'} onClick={() => go('Administration', 'Users')} />}<SignOutButton /><button type="button" className="profile-row" onClick={() => go('Account', 'My account')} title="My account and password"><span className="profile-avatar">{user.name.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase()}</span><span><strong>{user.name}</strong><small>{user.email}</small></span></button></div></aside>{mobile && <button type="button" className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMobile(false)} />}<main className="main-content"><header className="topbar"><button className="icon-button menu-trigger" onClick={() => setMobile(true)} aria-label="Open navigation"><Menu /></button><div className="breadcrumbs">Frontera Verde <ChevronRight /> {active === 'Home' ? 'Company Overview' : active === 'My Work' ? 'My Work' : `${active} / ${child}`}</div><div className="topbar-actions"><QuickCreate go={go} /><label className="search-box"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search records" aria-label="Search records" /><kbd>/</kbd></label></div></header>{active === 'Home' ? <Home userName={user.name} go={go} /> : active === 'My Work' ? <MyWorkWorkspace go={go} /> : active === 'Administration' ? <AdminWorkspace currentUserEmail={user.email} /> : active === 'Account' ? <AccountWorkspace name={user.name} email={user.email} /> : <Workspace module={module ?? modules[0]} child={child} navigate={go} items={shown} statuses={statuses} filter={filter} setFilter={setFilter} form={form} setForm={setForm} selected={selected} setSelected={setSelected} title={title} setTitle={setTitle} description={description} setDescription={setDescription} createRecord={createRecord} notify={notify} recordsLoading={recordsLoading} />}{notice && <div className="toast" role="status"><Check /> {notice}</div>}</main></div></MeProvider>
 }
 
 function Home({
@@ -342,17 +345,18 @@ function Home({
         </div>
       </section>
       <DashboardWorkspace navigate={go} />
-      <section className="record-grid" aria-label="Functional areas">
+      <div className="module-toolbar"><div><h2>Modules</h2></div></div>
+      <section className="module-links" aria-label="Modules">
         {modules.map(({ label, icon: Icon }) => (
           <button
-            className="record-card"
+            className="module-link"
+            type="button"
             key={label}
             onClick={() => go(label)}
           >
-            <Icon />
-            <h3>{label}</h3>
-            <p>Open module workspace</p>
-            <ArrowUpRight />
+            <Icon aria-hidden="true" />
+            <span>{label}</span>
+            <ArrowUpRight aria-hidden="true" />
           </button>
         ))}
       </section>
@@ -418,16 +422,16 @@ function Workspace({
   }, [departments, selectedDepartmentId])
 
   if (module.label === "Projects & Construction" && child === "Projects") {
-    return <ProjectsWorkspace />;
+    return <WithAccessNote page={child}><ProjectsWorkspace /></WithAccessNote>;
   }
   if (module.label === "Business Development" && child === "Leads and Contacts") {
-    return <BusinessLeadsWorkspace />;
+    return <WithAccessNote page={child}><BusinessLeadsWorkspace /></WithAccessNote>;
   }
   if (module.label === "Procurement" && child === "Vendor Register") {
-    return <SuppliersWorkspace />;
+    return <WithAccessNote page={child}><SuppliersWorkspace /></WithAccessNote>;
   }
   if (module.label === "Procurement" && child === "Purchase Orders") {
-    return <PurchaseOrdersWorkspace />;
+    return <WithAccessNote page={child}><PurchaseOrdersWorkspace /></WithAccessNote>;
   }
   if (child === "Dashboard") {
     return <DashboardWorkspace moduleLabel={module.label} navigate={navigate} />;
@@ -438,7 +442,7 @@ function Workspace({
   }
   const workflowModule = workflowModuleForPage(module.label, child);
   if (workflowModule) {
-    return <WorkflowWorkspace module={workflowModule} page={child} />;
+    return <WithAccessNote page={child}><WorkflowWorkspace module={workflowModule} page={child} /></WithAccessNote>;
   }
   if (module.label === "Inventory & Stores") {
     return <InventoryWorkspace key={child} page={child} />;
@@ -955,6 +959,19 @@ function AssetDocuments() {
     </section>
   )
 }
+/** On pages with dedicated code, explains why the user cannot add records there. */
+function WithAccessNote({ page, children }: { page: string; children: React.ReactNode }) {
+  const kind = useCreatable(page)
+  return (
+    <>
+      {kind && !kind.allowed && kind.reason && (
+        <div className="access-note-bar"><p className="access-note">{kind.reason}</p></div>
+      )}
+      {children}
+    </>
+  )
+}
+
 function NavButton({ icon: Icon, label, active, onClick }: { icon: LucideIcon; label: string; active: boolean; onClick: () => void }) { return <button className={`nav-item ${active ? 'active' : ''}`} onClick={onClick}><Icon /><span>{label}</span></button> }
 function PanelHeader({ title, action, onClick }: { title: string; action: string; onClick: () => void }) { return <div className="panel-header"><h2>{title}</h2><button onClick={onClick}>{action} <ArrowUpRight /></button></div> }
 function Badge({ children, tone }: { children: React.ReactNode; tone: string }) { return <span className={`badge ${tone}`}>{children}</span> }

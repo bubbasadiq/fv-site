@@ -23,7 +23,8 @@
     "test:admin": "node scripts/tests/test-admin.cjs",
     "test:inventory": "node scripts/tests/test-inventory.cjs",
     "test:invoices": "node scripts/tests/test-invoices.cjs",
-    "db:check": "node scripts/db/check-migrations.mjs"
+    "db:check": "node scripts/db/check-migrations.mjs",
+    "test:actions": "node scripts/tests/test-actions.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

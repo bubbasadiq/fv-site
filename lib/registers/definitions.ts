@@ -2,8 +2,8 @@ import type { FieldDef, RegisterDef, TransitionDef } from "./types";
 
 // Shared lifecycles ---------------------------------------------------------
 
-const t = (to: string, level: TransitionDef["level"], label: string, requireNote = false): TransitionDef =>
-  ({ to, level, label, requireNote });
+const t = (to: string, level: TransitionDef["level"], label: string, requireNote = false, noteField?: string): TransitionDef =>
+  ({ to, level, label, requireNote: requireNote || Boolean(noteField), ...(noteField ? { noteField } : {}) });
 
 /** Draft, submit, approve or reject, then complete. */
 const REQUEST = {
@@ -73,6 +73,39 @@ const dateOrder = (startKey: string, endKey: string, message: string) => (data: 
 // Registers -----------------------------------------------------------------
 
 export const REGISTERS: readonly RegisterDef[] = [
+  // Operations
+  {
+    key: "ops.actions",
+    module: "Operations",
+    page: "Action Tracker",
+    noun: "action",
+    description: "Follow-up actions assigned to named people, with due dates and priority.",
+    prefix: "ACT",
+    titleLabel: "Action",
+    fields: [
+      { key: "assignee", label: "Assigned to", type: "user", required: true },
+      { key: "dueDate", label: "Due date", type: "date", required: true },
+      { key: "priority", label: "Priority", type: "select", required: true, options: ["LOW", "NORMAL", "HIGH", "URGENT"] },
+      { key: "area", label: "Area", type: "select", options: ["OPERATIONS", "BUSINESS_DEVELOPMENT", "PROJECTS", "PROCUREMENT", "FINANCE", "STORES", "HR", "LOGISTICS", "HSE", "DOCUMENTS"], optionLabels: { HR: "HR", HSE: "HSE" } },
+      { key: "relatedReference", label: "Related reference", type: "text", maxLength: 60, help: "For example a purchase order, incident or meeting" },
+      { key: "details", label: "What needs to be done", type: "textarea", required: true, wide: true },
+      { key: "outcome", label: "Outcome", type: "textarea", wide: true, help: "Filled in by the person assigned when the action is done" },
+    ],
+    permissions: { read: "records.read", create: "records.create", manage: "records.review", readAll: "records.read.all" },
+    statuses: ["OPEN", "IN_PROGRESS", "DONE", "CANCELLED"],
+    initialStatus: "OPEN",
+    editable: ["OPEN", "IN_PROGRESS"],
+    transitions: {
+      OPEN: [t("IN_PROGRESS", "assignee", "Start"), t("DONE", "assignee", "Mark done", true, "outcome"), t("CANCELLED", "owner", "Cancel", true)],
+      IN_PROGRESS: [t("DONE", "assignee", "Mark done", true, "outcome"), t("CANCELLED", "owner", "Cancel", true)],
+      DONE: [t("OPEN", "owner", "Reopen", true)],
+    },
+    assigneeField: "assignee",
+    managersCanCreate: true,
+    summary: ["assignee", "dueDate", "priority", "relatedReference"],
+    attachments: true,
+  },
+
   // Business Development
   {
     key: "bd.opportunities",
