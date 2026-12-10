@@ -9,7 +9,7 @@ import {
   MAX_DOCUMENT_SIZE,
   removePrivateDocument,
   savePrivateDocument,
-  verifyDocumentSignature,
+  verifyAttachmentSignature,
 } from "@/lib/storage/vehicle-documents";
 
 export const runtime = "nodejs";
@@ -50,9 +50,9 @@ export async function POST(request: Request, context: Context) {
   let storageKey: string | null = null;
   try {
     const bytes = Buffer.from(await file.arrayBuffer());
-    const verified = verifyDocumentSignature(bytes);
+    const verified = verifyAttachmentSignature(bytes);
     if (!verified) {
-      return NextResponse.json({ error: "Upload a PDF, JPEG, PNG or WEBP file." }, { status: 415 });
+      return NextResponse.json({ error: "Upload a PDF, Word, Excel, PowerPoint, JPEG, PNG or WEBP file. Macro-enabled Office files are not accepted." }, { status: 415 });
     }
     storageKey = await savePrivateDocument(bytes, verified.extension);
     const originalFilename = safeOriginalFilename(file.name);

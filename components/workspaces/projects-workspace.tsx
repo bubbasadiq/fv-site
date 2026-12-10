@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import HistoryList from "@/components/history-list";
+import DownloadLink from "@/components/download-link";
 import { usePageIntent } from "@/lib/ui/intents";
 import { ArrowLeft, ArrowUpRight, Check, Clock3, Plus, X } from "lucide-react";
 import {
@@ -365,19 +367,22 @@ export default function ProjectsWorkspace() {
   };
 
   usePageIntent("Projects", canManage && departments.length > 0, { create: () => { setSelected(null); setShowForm(true); } });
+  usePageIntent("Projects", !loading, { open: (id) => void loadDetail(id).catch(() => undefined) });
 
   return (
     <div className="module-page">
-      <button
-        className="back-link"
-        onClick={() => {
-          setSelected(null);
-          setEditing(false);
-        }}
-      >
-        <ArrowLeft /> Projects register
-      </button>
-      <section className="module-hero">
+      {selected && (
+        <button
+          className="back-link"
+          onClick={() => {
+            setSelected(null);
+            setEditing(false);
+          }}
+        >
+          <ArrowLeft /> Back to projects
+        </button>
+      )}
+      {!selected && <section className="module-hero">
         <div>
           <h1>Projects</h1>
         </div>
@@ -391,7 +396,7 @@ export default function ProjectsWorkspace() {
             <Plus /> New project
           </button>
         )}
-      </section>
+      </section>}
 
       {message && (
         <p className="upload-message" role="status" aria-live="polite">
@@ -518,11 +523,12 @@ export default function ProjectsWorkspace() {
       {loading ? (
         <p className="upload-message" role="status">Loading projects...</p>
       ) : selected ? (
-        <section className="detail-panel" aria-label="Project details">
+        <section className="detail-view" aria-label="Project details">
           <div className="detail-head">
             <div>
-              <h2>{selected.name} ({selected.code})</h2>
-                          </div>
+              <h1>{selected.name}</h1>
+              <p className="detail-summary">{selected.code}</p>
+            </div>
             <span className={`badge ${statusTone(selected.status)}`}>
               {STATUS_LABELS[selected.status]}
             </span>
@@ -657,46 +663,16 @@ export default function ProjectsWorkspace() {
             </form>
           )}
 
-          <div className="module-toolbar">
-            <div>
-              <h2>Project history</h2>
-              <p>Recorded changes and status actions.</p>
-            </div>
-          </div>
-          {auditEvents.length > 0 ? (
-            <ul className="detail-list">
-              {auditEvents.map((event) => (
-                <li key={event.id}>
-                  <strong>{event.summary || event.action}</strong>
-                  <p>
-                    {event.actorLabel || "System"},{" "}
-                    {new Date(event.createdAt).toLocaleString()}
-                  </p>
-                  {event.changes && (
-                    <small>
-                      {Object.entries(event.changes)
-                        .map(
-                          ([field, change]) =>
-                            `${field}: ${JSON.stringify(change)}`,
-                        )
-                        .join(", ")}
-                    </small>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="upload-message">No project history is available.</p>
-          )}
+          <HistoryList events={auditEvents} heading="Project history" />
         </section>
       ) : (
         <>
           <div className="module-toolbar">
             <div>
-              <h2>Project register</h2>
-              <p>{projects.length} projects available in your authorized scope.</p>
+              <h2>{projects.length} {projects.length === 1 ? "project" : "projects"}</h2>
             </div>
             <div className="filter-row">
+              <DownloadLink format="xlsx" params={{ source: "projects" }} />
               {(["ALL", ...PROJECT_STATUSES] as const).map((status) => (
                 <button
                   className={statusFilter === status ? "filter active" : "filter"}

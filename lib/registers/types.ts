@@ -88,6 +88,11 @@ export type RegisterDef = {
   assigneeField?: string;
   /** Holders of the manage permission may also create entries (for example the COO assigning actions). */
   managersCanCreate?: boolean;
+  /**
+   * Entries everyone with read access may see, whatever their department,
+   * for example active company forms. Editing stays with the owning department.
+   */
+  sharedWhen?: { statuses: string[]; field?: { key: string; equals: string } };
   /** Cross-field rules. Return an error message or null. */
   validate?: (data: Record<string, unknown>) => string | null;
   /** Rules checked before entering a status. Return an error message or null. */

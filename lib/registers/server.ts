@@ -250,3 +250,14 @@ export const ENTRY_SELECT = {
 } as const;
 
 export const NO_STORE = { "Cache-Control": "private, no-store" };
+
+/** Which entries a reader may see: their departments, plus anything the register shares company-wide. */
+export function readScope(def: RegisterDef, access: RegisterAccess): Prisma.RegisterEntryWhereInput {
+  const own: Prisma.RegisterEntryWhereInput = { departmentId: { in: access.readableDepartmentIds } };
+  if (!def.sharedWhen) return own;
+  const shared: Prisma.RegisterEntryWhereInput = {
+    status: { in: def.sharedWhen.statuses },
+    ...(def.sharedWhen.field ? { data: { path: [def.sharedWhen.field.key], equals: def.sharedWhen.field.equals } } : {}),
+  };
+  return { OR: [own, shared] };
+}

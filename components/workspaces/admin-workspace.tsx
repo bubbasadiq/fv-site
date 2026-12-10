@@ -143,7 +143,6 @@ function UsersPanel({ currentUserEmail }: { currentUserEmail: string }) {
       <div className="module-toolbar">
         <div>
           <h2>{users.filter((user) => user.active).length} active, {users.filter((user) => !user.active).length} deactivated</h2>
-          <p>Every change here is recorded in the audit trail.</p>
         </div>
         <label className="filter-select">
           Search

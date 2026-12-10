@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { formatDay, formatMoney } from "@/lib/ui/format";
 
 type Line = { id: string; description: string; unitPrice: string };
 type InvoiceStatus = "ON_HOLD" | "AWAITING_REVIEW" | "VERIFIED" | "REJECTED";
@@ -80,22 +81,21 @@ export default function SupplierInvoicesPanel({ orderId, currency, lines, invoic
   }
 
   return <section className="workflow-panel"><h3>Supplier invoices</h3>
-    <p>Invoices are matched against the order price and accepted quantities whenever invoices or receipts change. A different approver verifies an invoice, which raises a payment request in Finance.</p>
     {message && <p className="upload-message" role="status">{message}</p>}
     {invoices.length === 0 && <p>No supplier invoices registered.</p>}
     {invoices.map((invoice) => (
       <div className="invoice-card" key={invoice.id}>
         <div className="invoice-head">
-          <div><strong>{invoice.invoiceNumber}</strong><small>{invoice.invoiceDate.slice(0, 10)}, {invoice.currency} {invoice.amount}{invoice.createdBy ? `, registered by ${invoice.createdBy.name}` : ""}</small></div>
+          <div><strong>{invoice.invoiceNumber}</strong><small>{formatDay(invoice.invoiceDate)}, {formatMoney(invoice.amount, invoice.currency)}{invoice.createdBy ? `, registered by ${invoice.createdBy.name}` : ""}</small></div>
           <span className={`badge ${STATUS_TONES[invoice.status]}`}>{STATUS_LABELS[invoice.status]}</span>
         </div>
-        <ul>{invoice.lines.map((line) => <li key={line.orderLineId}>{lines.find((item) => item.id === line.orderLineId)?.description ?? line.orderLineId}: {line.quantity} at {line.unitPrice}</li>)}</ul>
+        <ul>{invoice.lines.map((line) => <li key={line.orderLineId}>{lines.find((item) => item.id === line.orderLineId)?.description ?? line.orderLineId}: {line.quantity} at {formatMoney(line.unitPrice)}</li>)}</ul>
         {invoice.status === "ON_HOLD" && invoice.discrepancies.map((item, index) => <p className="invoice-discrepancy" key={index}>{item}</p>)}
         {invoice.paymentWorkflow && <p>Payment request {invoice.paymentWorkflow.reference} in Finance, status {invoice.paymentWorkflow.status.toLowerCase().replaceAll("_", " ")}.</p>}
         {invoice.decidedBy && <p>{invoice.status === "REJECTED" ? "Rejected" : "Verified"} by {invoice.decidedBy.name}{invoice.decisionNote ? `: ${invoice.decisionNote}` : "."}</p>}
         {canApprove && (invoice.status === "ON_HOLD" || invoice.status === "AWAITING_REVIEW") && (
           <div className="invoice-actions">
-            <input placeholder={invoice.status === "ON_HOLD" ? "Reason for rejecting" : "Note (required to reject)"} maxLength={1000} value={notes[invoice.id] ?? ""} onChange={(event) => setNotes((current) => ({ ...current, [invoice.id]: event.target.value }))} />
+            <input aria-label="Note" placeholder={invoice.status === "ON_HOLD" ? "Reason for rejecting" : "Note (required to reject)"} maxLength={1000} value={notes[invoice.id] ?? ""} onChange={(event) => setNotes((current) => ({ ...current, [invoice.id]: event.target.value }))} />
             {invoice.status === "AWAITING_REVIEW" && <button type="button" className="primary-button" disabled={saving} onClick={() => void decide(invoice, "verify")}>Verify and send to Finance</button>}
             <button type="button" className="secondary-button" disabled={saving} onClick={() => void decide(invoice, "reject")}>Reject invoice</button>
           </div>

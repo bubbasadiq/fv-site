@@ -1,6 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import HistoryList from "@/components/history-list";
+import { formatNumber } from "@/lib/ui/format";
+import VehicleDocuments from "@/components/vehicle-documents";
+import DownloadLink from "@/components/download-link";
 import { ArrowLeft, ArrowUpRight, Check, Download, Pencil, Plus, Upload, X } from "lucide-react";
 import { getRegister } from "@/lib/registers/definitions";
 import { humanize, optionLabel, statusLabel, statusTone, type FieldDef, type OfferedTransition, type RegisterDef } from "@/lib/registers/types";
@@ -56,7 +60,7 @@ function formatValue(field: FieldDef, entry: Pick<Entry, "data">, refLabels: Rec
       return refLabels[String(value)] ?? "Former member";
     case "integer":
     case "decimal":
-      return Number(value).toLocaleString("en-NG");
+      return formatNumber(Number(value));
     default:
       return String(value);
   }
@@ -163,7 +167,7 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
           <ArrowLeft /> Back to {def.page}
         </button>
       )}
-      <section className="module-hero">
+      {mode !== "detail" && <section className="module-hero">
         <div>
           <h1>{def.page}</h1>
         </div>
@@ -175,7 +179,7 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
             {!loading && !canCreate && createReason && <small className="action-reason">{createReason}</small>}
           </div>
         )}
-      </section>
+      </section>}
 
       {message && <p className="upload-message" role="status">{message}</p>}
 
@@ -228,9 +232,9 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
           <div className="module-toolbar">
             <div>
               <h2>{entries.length} {entries.length === 1 ? def.noun : `${def.noun}s`}</h2>
-              <p>{def.statuses.filter((status) => counts[status]).map((status) => `${counts[status]} ${statusLabel(def, status).toLowerCase()}`).join(", ") || "Nothing recorded yet."}</p>
             </div>
             <div className="filter-row">
+              <DownloadLink format="xlsx" params={{ source: "register", key: def.key }} />
               <label className="filter-select">
                 Search
                 <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${def.page.toLowerCase()}`} />
@@ -583,9 +587,12 @@ function EntryDetail({
     <section className="detail-view">
       <div className="detail-head">
         <div>
-          <h2>{entry.title}</h2>
+          <h1>{entry.title}</h1>
         </div>
-        <span className={`badge ${statusTone(entry.status)}`}>{statusLabel(def, entry.status)}</span>
+        <div className="detail-head-actions">
+          <DownloadLink format="docx" params={{ source: "register", key: def.key, id: entry.id }} />
+          <span className={`badge ${statusTone(entry.status)}`}>{statusLabel(def, entry.status)}</span>
+        </div>
       </div>
       <div className="detail-columns">
         <div><span>Reference</span><strong>{entry.reference}</strong></div>
@@ -661,7 +668,7 @@ function EntryDetail({
               <Upload /> {busy ? "Working..." : "Attach file"}
               <input
                 type="file"
-                accept="application/pdf,image/jpeg,image/png,image/webp"
+                accept=".pdf,.docx,.xlsx,.pptx,.jpg,.jpeg,.png,.webp"
                 disabled={busy}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
@@ -674,22 +681,8 @@ function EntryDetail({
         </div>
       )}
 
-      <div className="workflow-panel">
-        <h3>History</h3>
-        {auditEvents.length === 0 ? (
-          <p>No history recorded.</p>
-        ) : (
-          <ol>
-            {auditEvents.map((event) => (
-              <li key={event.id}>
-                <strong>{event.summary || humanize(event.action)}</strong>
-                <p>{event.actorLabel || "Former user"}, {new Date(event.createdAt).toLocaleString("en-GB")}</p>
-                {typeof event.changes?.note === "string" && <p>Note: {event.changes.note}</p>}
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
+      {def.key === "logistics.vehicles" && <VehicleDocuments vehicleRef={entry.reference} departmentId={entry.departmentId} />}
+      <HistoryList events={auditEvents} />
     </section>
   );
 }

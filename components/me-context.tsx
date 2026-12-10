@@ -8,6 +8,7 @@ export type Me = {
   departments: { id: string; name: string }[];
   permissions: string[];
   creatable: CreatableKind[];
+  navigation: { module: string; pages: string[] }[];
 };
 
 const MeContext = createContext<{ me: Me | null; reload: () => Promise<void> }>({ me: null, reload: async () => {} });

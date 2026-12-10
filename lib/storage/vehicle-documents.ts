@@ -11,6 +11,33 @@ export type VerifiedDocumentType = {
   extension: "pdf" | "jpg" | "png" | "webp";
 };
 
+export const OFFICE_TYPES = {
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+} as const;
+
+export type VerifiedAttachmentType =
+  | VerifiedDocumentType
+  | { contentType: (typeof OFFICE_TYPES)[keyof typeof OFFICE_TYPES]; extension: keyof typeof OFFICE_TYPES };
+
+/**
+ * Register attachments also accept Word, Excel and PowerPoint files. They are
+ * recognised from their package contents, and macro-enabled files are refused.
+ */
+export function verifyAttachmentSignature(bytes: Buffer): VerifiedAttachmentType | null {
+  const basic = verifyDocumentSignature(bytes);
+  if (basic) return basic;
+  if (bytes.length < 30 || bytes.readUInt32LE(0) !== 0x04034b50) return null;
+  const names = bytes.toString("latin1");
+  if (!names.includes("[Content_Types].xml")) return null;
+  if (/vbaProject\.bin|vbaData\.xml|activeX/i.test(names)) return null;
+  if (names.includes("word/document.xml")) return { contentType: OFFICE_TYPES.docx, extension: "docx" };
+  if (names.includes("xl/workbook.xml")) return { contentType: OFFICE_TYPES.xlsx, extension: "xlsx" };
+  if (names.includes("ppt/presentation.xml")) return { contentType: OFFICE_TYPES.pptx, extension: "pptx" };
+  return null;
+}
+
 export function verifyDocumentSignature(
   bytes: Buffer,
 ): VerifiedDocumentType | null {
@@ -66,7 +93,7 @@ function getStorageRoot(): string {
 
 export async function savePrivateDocument(
   bytes: Buffer,
-  extension: VerifiedDocumentType["extension"],
+  extension: VerifiedAttachmentType["extension"],
 ): Promise<string> {
   const root = getStorageRoot();
   await mkdir(root, { recursive: true });
@@ -83,7 +110,7 @@ export async function savePrivateDocument(
 export async function removePrivateDocument(
   storageKey: string,
 ): Promise<void> {
-  if (!/^[0-9a-f-]{36}\.(pdf|jpg|png|webp)$/i.test(storageKey)) {
+  if (!/^[0-9a-f-]{36}\.(pdf|jpg|png|webp|docx|xlsx|pptx)$/i.test(storageKey)) {
     throw new Error("Invalid document storage key.");
   }
 
@@ -105,7 +132,7 @@ export async function removePrivateDocument(
 export async function readPrivateDocument(
   storageKey: string,
 ): Promise<Buffer> {
-  if (!/^[0-9a-f-]{36}\.(pdf|jpg|png|webp)$/i.test(storageKey)) {
+  if (!/^[0-9a-f-]{36}\.(pdf|jpg|png|webp|docx|xlsx|pptx)$/i.test(storageKey)) {
     throw new Error("Invalid document storage key.");
   }
 

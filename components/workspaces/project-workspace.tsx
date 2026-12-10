@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import HistoryList from "@/components/history-list";
+import { displayValue, humanCode } from "@/lib/ui/format";
+import DownloadLink from "@/components/download-link";
 import { ArrowLeft, Check, Plus, X } from "lucide-react";
 import {
   isProjectWorkItemStatus,
@@ -526,14 +529,16 @@ export default function ProjectWorkWorkspace({
 
   return (
     <div className="module-page">
-      <button
-        className="back-link"
-        type="button"
-        onClick={() => setSelectedItem(null)}
-      >
-        <ArrowLeft /> Projects &amp; Construction
-      </button>
-      <section className="module-hero">
+      {selectedItem && (
+        <button
+          className="back-link"
+          type="button"
+          onClick={() => setSelectedItem(null)}
+        >
+          <ArrowLeft /> Back to {LABELS[type].toLowerCase()}
+        </button>
+      )}
+      {!selectedItem && <section className="module-hero">
         <div>
           <h1>{LABELS[type]}</h1>
         </div>
@@ -547,7 +552,7 @@ export default function ProjectWorkWorkspace({
             <Plus /> New {type === "TASK" ? "task" : type.replace("_", " ").toLowerCase()}
           </button>
         )}
-      </section>
+      </section>}
 
       {message && (
         <p className="upload-message" role="status" aria-live="polite">
@@ -573,6 +578,7 @@ export default function ProjectWorkWorkspace({
             </select>
           </label>
           <p>{workItems.length} entries in this project.</p>
+          {selectedProjectId && <DownloadLink format="xlsx" params={{ source: "project-work", projectId: selectedProjectId, type }} />}
         </div>
       )}
 
@@ -761,7 +767,7 @@ export default function ProjectWorkWorkspace({
                   >
                     {["LOW", "MEDIUM", "HIGH", "CRITICAL"].map((item) => (
                       <option key={item} value={item}>
-                        {item}
+                        {humanCode(item)}
                       </option>
                     ))}
                   </select>
@@ -829,10 +835,11 @@ export default function ProjectWorkWorkspace({
       {loading ? (
         <p className="upload-message" role="status">Loading project work...</p>
       ) : selectedItem ? (
-        <section className="detail-panel">
+        <section className="detail-view">
           <div className="detail-head">
             <div>
-              <h2>{selectedItem.title}</h2>
+              <h1>{selectedItem.title}</h1>
+              {selectedProject && <p className="detail-summary">{selectedProject.code}, {selectedProject.name}</p>}
             </div>
             <span className="badge blue">{statusLabel(selectedItem.status)}</span>
           </div>
@@ -850,29 +857,25 @@ export default function ProjectWorkWorkspace({
               <strong>{selectedItem.assigneeName || "Not assigned"}</strong>
             </div>
             <div>
-              <span>Due / activity date</span>
+              <span>{selectedItem.dueDate ? "Due date" : "Activity date"}</span>
               <strong>
                 {formatDate(selectedItem.dueDate ?? selectedItem.activityDate)}
               </strong>
             </div>
+            {selectedItem.priority && <div><span>Priority</span><strong>{displayValue(selectedItem.priority)}</strong></div>}
+            {selectedItem.severity && <div><span>Severity</span><strong>{displayValue(selectedItem.severity)}</strong></div>}
+            {selectedItem.location && <div><span>Location</span><strong>{selectedItem.location}</strong></div>}
+            {selectedItem.weather && <div><span>Weather</span><strong>{selectedItem.weather}</strong></div>}
+            {selectedItem.progressPercent !== null && <div><span>Progress</span><strong>{selectedItem.progressPercent}%</strong></div>}
+            {selectedItem.workforceCount !== null && <div><span>Workforce</span><strong>{selectedItem.workforceCount}</strong></div>}
+            {selectedItem.equipment && <div><span>Equipment</span><strong>{selectedItem.equipment}</strong></div>}
+            {selectedItem.description && <div className="wide"><span>Description</span><strong>{selectedItem.description}</strong></div>}
+            {selectedItem.workCompleted && <div className="wide"><span>Work completed</span><strong>{selectedItem.workCompleted}</strong></div>}
+            {selectedItem.risks && <div className="wide"><span>Risks</span><strong>{selectedItem.risks}</strong></div>}
+            {selectedItem.safetyNotes && <div className="wide"><span>Safety notes</span><strong>{selectedItem.safetyNotes}</strong></div>}
+            {selectedItem.correctiveAction && <div className="wide"><span>Corrective action</span><strong>{selectedItem.correctiveAction}</strong></div>}
+            {selectedItem.resolution && <div className="wide"><span>Resolution</span><strong>{selectedItem.resolution}</strong></div>}
           </div>
-          {selectedItem.description && <p>{selectedItem.description}</p>}
-          {selectedItem.workCompleted && (
-            <p><strong>Work completed:</strong> {selectedItem.workCompleted}</p>
-          )}
-          {selectedItem.progressPercent !== null && (
-            <p><strong>Progress:</strong> {selectedItem.progressPercent}%</p>
-          )}
-          {selectedItem.risks && <p><strong>Risks:</strong> {selectedItem.risks}</p>}
-          {selectedItem.safetyNotes && (
-            <p><strong>Safety notes:</strong> {selectedItem.safetyNotes}</p>
-          )}
-          {selectedItem.workforceCount !== null && (
-            <p><strong>Workforce:</strong> {selectedItem.workforceCount}</p>
-          )}
-          {selectedItem.equipment && (
-            <p><strong>Equipment:</strong> {selectedItem.equipment}</p>
-          )}
           {selectedItem.type === "ISSUE" && canManageForProject && (
             <div className="workflow-panel">
               <div className="form-grid">
@@ -939,37 +942,7 @@ export default function ProjectWorkWorkspace({
                 )}
               </div>
             )}
-          <div className="module-toolbar">
-            <div>
-              <h2>Entry history</h2>
-              <p>Changes are recorded with the responsible account and time.</p>
-            </div>
-          </div>
-          {auditEvents.length > 0 ? (
-            <ul className="detail-list">
-              {auditEvents.map((event) => (
-                <li key={event.id}>
-                  <strong>{event.summary || event.action}</strong>
-                  <p>
-                    {event.actorLabel || "System"},{" "}
-                    {new Date(event.createdAt).toLocaleString()}
-                  </p>
-                  {event.changes && (
-                    <small>
-                      {Object.entries(event.changes)
-                        .map(
-                          ([field, change]) =>
-                            `${field}: ${JSON.stringify(change)}`,
-                        )
-                        .join(", ")}
-                    </small>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="upload-message">No entry history is available.</p>
-          )}
+          <HistoryList events={auditEvents} />
         </section>
       ) : (
         <div className="record-grid">
@@ -983,7 +956,7 @@ export default function ProjectWorkWorkspace({
               <span className="badge blue">{statusLabel(item.status)}</span>
               <strong>{item.title}</strong>
               <span>
-                {item.assigneeName || item.severity || item.createdBy?.name || "Unassigned"}
+                {item.assigneeName || (item.severity ? `${humanCode(item.severity)} severity` : null) || item.createdBy?.name || "Unassigned"}
               </span>
               <small>
                 {formatDate(item.activityDate ?? item.dueDate ?? item.createdAt)}

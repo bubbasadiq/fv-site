@@ -24,7 +24,11 @@
     "test:inventory": "node scripts/tests/test-inventory.cjs",
     "test:invoices": "node scripts/tests/test-invoices.cjs",
     "db:check": "node scripts/db/check-migrations.mjs",
-    "test:actions": "node scripts/tests/test-actions.cjs"
+    "test:actions": "node scripts/tests/test-actions.cjs",
+    "test:stock-import": "node scripts/tests/test-stock-import.cjs",
+    "test:navigation": "node scripts/tests/test-navigation.cjs",
+    "test:exports": "node scripts/tests/test-exports.cjs",
+    "test:search": "node scripts/tests/test-search.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -33,7 +37,9 @@
     "better-auth": "^1.7.18",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "docx": "^9.16.2",
     "dotenv": "^18.0.9",
+    "exceljs": "^4.4.0",
     "lucide-react": "^1.70.0",
     "next": "16.4.5",
     "pg": "^8.23.1",
@@ -49,6 +55,7 @@
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "jszip": "^3.10.2",
     "postcss": "^8.5.32",
     "prisma": "7.10.1",
     "shadcn": "^4.23.0",

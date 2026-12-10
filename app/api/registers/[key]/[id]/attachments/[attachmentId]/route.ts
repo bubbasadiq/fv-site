@@ -2,15 +2,15 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getRegister } from "@/lib/registers/definitions";
-import { getRegisterAccess } from "@/lib/registers/server";
+import { getRegisterAccess, readScope } from "@/lib/registers/server";
 import { UUID_PATTERN } from "@/lib/registers/validation";
 import { contentDisposition } from "@/lib/storage/multipart";
-import { readPrivateDocument } from "@/lib/storage/vehicle-documents";
+import { OFFICE_TYPES, readPrivateDocument } from "@/lib/storage/vehicle-documents";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const ALLOWED = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+const ALLOWED = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", ...Object.values(OFFICE_TYPES)]);
 
 type Context = { params: Promise<{ key: string; id: string; attachmentId: string }> };
 
@@ -30,7 +30,7 @@ export async function GET(request: Request, context: Context) {
     const attachment = await prisma.registerAttachment.findFirst({
       where: {
         id: attachmentId,
-        entry: { id, registerKey: def.key, departmentId: { in: access.readableDepartmentIds } },
+        entry: { id, registerKey: def.key, ...readScope(def, access) },
       },
       select: { id: true, originalFilename: true, storageKey: true, contentType: true, sizeBytes: true, entry: { select: { id: true, reference: true } } },
     });
