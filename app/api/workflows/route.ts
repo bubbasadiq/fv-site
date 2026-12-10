@@ -41,14 +41,14 @@ export async function GET(request: Request) {
     );
     if (!module) {
       return NextResponse.json(
-        { error: "A valid workflow module is required." },
+        { error: "Choose a valid request type." },
         { status: 400 },
       );
     }
     const settings = WORKFLOW_MODULES[module];
     if (!(await hasPermission(session.user.id, settings.readPermission))) {
       return NextResponse.json(
-        { error: "You do not have permission to read these workflow records." },
+        { error: "You do not have permission to read these requests." },
         { status: 403 },
       );
     }
@@ -114,7 +114,7 @@ export async function GET(request: Request) {
   } catch {
     console.error("Workflow list request failed.");
     return NextResponse.json(
-      { error: "Workflow records could not be loaded." },
+      { error: "Requests could not be loaded." },
       { status: 500 },
     );
   }
@@ -135,14 +135,14 @@ export async function POST(request: Request) {
     );
     if (!module) {
       return NextResponse.json(
-        { error: "A valid workflow module is required." },
+        { error: "Choose a valid request type." },
         { status: 400 },
       );
     }
     const settings = WORKFLOW_MODULES[module];
     if (!(await hasPermission(session.user.id, settings.createPermission))) {
       return NextResponse.json(
-        { error: "You do not have permission to create these workflow records." },
+        { error: "You do not have permission to create these requests." },
         { status: 403 },
       );
     }
@@ -213,13 +213,13 @@ export async function POST(request: Request) {
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       return NextResponse.json(
-        { error: "A workflow record with this reference already exists." },
+        { error: "A request with this reference already exists." },
         { status: 409 },
       );
     }
     console.error("Workflow creation failed.");
     return NextResponse.json(
-      { error: "The workflow record could not be saved." },
+      { error: "The request could not be saved." },
       { status: 500 },
     );
   }

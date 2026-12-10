@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import HistoryList from "@/components/history-list";
+import { formatNumber } from "@/lib/ui/format";
+import VehicleDocuments from "@/components/vehicle-documents";
 import DownloadLink from "@/components/download-link";
 import { ArrowLeft, ArrowUpRight, Check, Download, Pencil, Plus, Upload, X } from "lucide-react";
 import { getRegister } from "@/lib/registers/definitions";
@@ -57,7 +60,7 @@ function formatValue(field: FieldDef, entry: Pick<Entry, "data">, refLabels: Rec
       return refLabels[String(value)] ?? "Former member";
     case "integer":
     case "decimal":
-      return Number(value).toLocaleString("en-NG");
+      return formatNumber(Number(value));
     default:
       return String(value);
   }
@@ -164,7 +167,7 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
           <ArrowLeft /> Back to {def.page}
         </button>
       )}
-      <section className="module-hero">
+      {mode !== "detail" && <section className="module-hero">
         <div>
           <h1>{def.page}</h1>
         </div>
@@ -176,7 +179,7 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
             {!loading && !canCreate && createReason && <small className="action-reason">{createReason}</small>}
           </div>
         )}
-      </section>
+      </section>}
 
       {message && <p className="upload-message" role="status">{message}</p>}
 
@@ -584,7 +587,7 @@ function EntryDetail({
     <section className="detail-view">
       <div className="detail-head">
         <div>
-          <h2>{entry.title}</h2>
+          <h1>{entry.title}</h1>
         </div>
         <div className="detail-head-actions">
           <DownloadLink format="docx" params={{ source: "register", key: def.key, id: entry.id }} />
@@ -678,22 +681,8 @@ function EntryDetail({
         </div>
       )}
 
-      <div className="workflow-panel">
-        <h3>History</h3>
-        {auditEvents.length === 0 ? (
-          <p>No history recorded.</p>
-        ) : (
-          <ol>
-            {auditEvents.map((event) => (
-              <li key={event.id}>
-                <strong>{event.summary || humanize(event.action)}</strong>
-                <p>{event.actorLabel || "Former user"}, {new Date(event.createdAt).toLocaleString("en-GB")}</p>
-                {typeof event.changes?.note === "string" && <p>Note: {event.changes.note}</p>}
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
+      {def.key === "logistics.vehicles" && <VehicleDocuments vehicleRef={entry.reference} departmentId={entry.departmentId} />}
+      <HistoryList events={auditEvents} />
     </section>
   );
 }

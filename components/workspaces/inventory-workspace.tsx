@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import HistoryList from "@/components/history-list";
 import DownloadLink from "@/components/download-link";
 import { ArrowLeft, Check, FileUp, Plus, Trash2, X } from "lucide-react";
 import { usePageIntent } from "@/lib/ui/intents";
@@ -35,7 +36,7 @@ type CountDetail = {
   canCount: boolean; canSubmit: boolean; canPost: boolean; canReturn: boolean; canCancel: boolean;
   waitingOn: string | null;
 };
-type AuditEvent = { id: string; summary: string | null; actorLabel: string | null; createdAt: string; changes: Record<string, unknown> | null };
+type AuditEvent = { id: string; action: string; summary: string | null; actorLabel: string | null; createdAt: string; changes: Record<string, unknown> | null };
 
 const CATEGORIES = ["CEMENT_AGGREGATES", "STEEL", "BLOCKS_BRICKS", "TIMBER", "PLUMBING", "ELECTRICAL", "FINISHES", "PPE", "TOOLS", "FUEL_LUBRICANTS", "CONSUMABLES", "OTHER"];
 const CATEGORY_LABELS: Record<string, string> = { CEMENT_AGGREGATES: "Cement and aggregates", BLOCKS_BRICKS: "Blocks and bricks", PPE: "PPE", FUEL_LUBRICANTS: "Fuel and lubricants" };
@@ -181,10 +182,10 @@ function OverviewPage({ data, reload, notify }: PageProps) {
         </div>
       )}
       <div className="admin-table" role="table">
-        <div className="admin-row admin-head inv-row" role="row"><span>Item</span><span>Category</span><span>On hand</span><span>Reorder at</span><span>Value</span></div>
+        <div className="admin-row admin-head inv-row stock-row" role="row"><span>Item</span><span>Category</span><span>On hand</span><span>Reorder at</span><span>Value</span></div>
         {shown.map((item) => (
           <div key={item.id}>
-            <button className={`admin-row inv-row inv-button ${item.low ? "inv-low" : ""}`} onClick={() => setOpen(open === item.id ? null : item.id)}>
+            <button className={`admin-row inv-row stock-row inv-button ${item.low ? "inv-low" : ""}`} onClick={() => setOpen(open === item.id ? null : item.id)}>
               <span><strong>{item.name}</strong><small>{item.code}, {item.department.name}</small></span>
               <span>{label(item.category)}</span>
               <span><strong>{NUMBER.format(item.onHand)}</strong> {item.unit}{item.low && <small>Reorder needed</small>}</span>
@@ -221,11 +222,11 @@ function LinesEditor({
     <div className="wide inv-lines">
       {lines.map((line, index) => (
         <div className="inv-line" key={index}>
-          <select value={line.itemId} onChange={(event) => setLines(lines.map((entry, i) => (i === index ? { ...entry, itemId: event.target.value } : entry)))} required>
+          <select value={line.itemId} onChange={(event) => setLines(lines.map((entry, i) => (i === index ? { ...entry, itemId: event.target.value } : entry)))} required aria-label={`Item, line ${index + 1}`}>
             <option value="">Select item...</option>
             {items.map((item) => <option key={item.id} value={item.id} disabled={lines.some((entry, i) => i !== index && entry.itemId === item.id)}>{item.code}, {item.name} ({item.unit})</option>)}
           </select>
-          <input type="number" min={1} step={1} value={line.quantity} onChange={(event) => setLines(lines.map((entry, i) => (i === index ? { ...entry, quantity: event.target.value } : entry)))} placeholder="Qty" required />
+          <input type="number" min={1} step={1} value={line.quantity} onChange={(event) => setLines(lines.map((entry, i) => (i === index ? { ...entry, quantity: event.target.value } : entry)))} aria-label={`Quantity, line ${index + 1}`} placeholder="Qty" required />
           {hint && line.itemId && <small>{hint(line.itemId)}</small>}
           {lines.length > 1 && <button type="button" className="icon-button" onClick={() => setLines(lines.filter((_, i) => i !== index))} aria-label="Remove line"><Trash2 /></button>}
         </div>
@@ -564,7 +565,7 @@ function RequestsPage({ data, reload, notify }: PageProps) {
   if (selected) {
     return (
       <section className="detail-view">
-        <button className="back-link" onClick={() => setSelected(null)}><ArrowLeft /> All material requests</button>
+        <button className="back-link" onClick={() => setSelected(null)}><ArrowLeft /> Back to material requests</button>
         <div className="detail-head">
           <div><h2>{selected.project}</h2></div>
           <div className="detail-head-actions">
@@ -610,10 +611,7 @@ function RequestsPage({ data, reload, notify }: PageProps) {
             </div>
           </>
         )}
-        <div className="workflow-panel">
-          <h3>History</h3>
-          <ol>{history.map((event) => <li key={event.id}><strong>{event.summary}</strong><p>{event.actorLabel ?? "Former user"}, {new Date(event.createdAt).toLocaleString("en-GB")}</p>{typeof event.changes?.note === "string" && <p>Note: {event.changes.note}</p>}</li>)}</ol>
-        </div>
+        <HistoryList events={history} />
       </section>
     );
   }
@@ -758,7 +756,7 @@ function CountsPage({ data, reload, notify }: PageProps) {
     }).length;
     return (
       <section className="detail-view">
-        <button className="back-link" onClick={() => setSelected(null)}><ArrowLeft /> All stock counts</button>
+        <button className="back-link" onClick={() => setSelected(null)}><ArrowLeft /> Back to stock counts</button>
         <div className="detail-head">
           <div><h2>{selected.location.name}</h2></div>
           <span className={`badge ${tone(selected.status)}`}>{label(selected.status)}</span>
@@ -779,7 +777,7 @@ function CountsPage({ data, reload, notify }: PageProps) {
               <div className="admin-row inv-row" role="row" key={line.itemId}>
                 <span><strong>{line.item.name}</strong><small>{line.item.code}</small></span>
                 <span>{NUMBER.format(line.systemQuantity)} {line.item.unit}</span>
-                <span>{selected.canCount ? <input className="inv-count" type="number" min={0} step={1} value={counted ?? ""} onChange={(event) => setEntries((current) => ({ ...current, [line.itemId]: event.target.value }))} /> : line.countedQuantity ?? "Not counted"}</span>
+                <span>{selected.canCount ? <input className="inv-count" aria-label={`Counted quantity, ${line.item.name}`} type="number" min={0} step={1} value={counted ?? ""} onChange={(event) => setEntries((current) => ({ ...current, [line.itemId]: event.target.value }))} /> : line.countedQuantity ?? "Not counted"}</span>
                 <span className={diff ? "inv-variance" : undefined}>{diff === null ? "" : diff > 0 ? `+${NUMBER.format(diff)}` : NUMBER.format(diff)}</span>
                 <span />
               </div>
@@ -797,7 +795,7 @@ function CountsPage({ data, reload, notify }: PageProps) {
           {selected.canReturn && <button className="secondary-button" onClick={() => void act("return")}>Return for recount</button>}
           {selected.canCancel && <button className="secondary-button" onClick={() => void act("cancel")}>Cancel count</button>}
         </div>
-        <div className="workflow-panel"><h3>History</h3><ol>{history.map((event) => <li key={event.id}><strong>{event.summary}</strong><p>{event.actorLabel ?? "Former user"}, {new Date(event.createdAt).toLocaleString("en-GB")}</p>{typeof event.changes?.note === "string" && <p>Note: {event.changes.note}</p>}</li>)}</ol></div>
+        <HistoryList events={history} />
       </section>
     );
   }

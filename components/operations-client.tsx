@@ -16,6 +16,7 @@ import AccountWorkspace from "@/components/workspaces/account-workspace";
 import InventoryWorkspace from "@/components/workspaces/inventory-workspace";
 import MyWorkWorkspace from "@/components/workspaces/my-work-workspace";
 import QuickCreate from "@/components/quick-create";
+import GlobalSearch from "@/components/global-search";
 import DownloadLink from "@/components/download-link";
 import { MeProvider, useCreatable, useMe } from "@/components/me-context";
 import { registerForPage } from "@/lib/registers/definitions";
@@ -214,6 +215,11 @@ function Shell({ user }: { user: CurrentUser }) {
   const canOpen = (moduleLabel: string, page: string) => visibleModules.some((entry) => entry.label === moduleLabel && entry.children.includes(page))
   const [active, setActive] = useState('Home'); const [child, setChild] = useState('Company Overview'); const [expanded, setExpanded] = useState<string[]>(modules.map(m => m.label)); const [collapsed, setCollapsed] = useState(false); const [mobile, setMobile] = useState(false); const [query, setQuery] = useState(''); const [filter, setFilter] = useState('All'); const [form, setForm] = useState(false); const [selected, setSelected] = useState<RecordItem | null>(null); const [notice, setNotice] = useState(''); const [customRecords, setCustomRecords] = useState<RecordItem[]>([]); const [recordsLoading, setRecordsLoading] = useState(false); const [savingRecord, setSavingRecord] = useState(false); const [title, setTitle] = useState(''); const [description, setDescription] = useState('')
   const notify = (message: string) => setNotice(message)
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(''), 4500)
+    return () => window.clearTimeout(timer)
+  }, [notice])
   const module = modules.find(m => m.label === active); const items = customRecords.filter(r => r.subtitle.startsWith(active)); const statuses = ['All', ...new Set(items.map(i => i.status))]; const shown = useMemo(() => items.filter(i => (filter === 'All' || i.status === filter) && (!query || `${i.title} ${i.subtitle} ${i.meta}`.toLowerCase().includes(query.toLowerCase()))), [items, filter, query])
   const usesDedicatedWorkflow =
     child === "Dashboard" ||
@@ -232,7 +238,7 @@ function Shell({ user }: { user: CurrentUser }) {
   useEffect(() => {
     let cancelled = false;
 
-    if (active === "Home" || usesDedicatedWorkflow) {
+    if (active === "Home" || usesDedicatedWorkflow || child !== "Operational Records" || !me?.permissions.includes("records.read")) {
       setRecordsLoading(false);
       return () => {
         cancelled = true;
@@ -261,8 +267,8 @@ function Shell({ user }: { user: CurrentUser }) {
             id: record.id,
             title: record.title,
             subtitle: `${record.moduleKey}, ${record.ownerName || "Unassigned"}`,
-            status: record.status === "DRAFT" ? "Draft" : record.status,
-            meta: record.description || `Created ${new Date(record.createdAt).toLocaleString()}`,
+            status: record.status === "DRAFT" ? "Draft" : record.status.charAt(0) + record.status.slice(1).toLowerCase().replaceAll('_', ' '),
+            meta: record.description || `Created ${new Date(record.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`,
             tone: "blue",
           }),
         );
@@ -282,7 +288,7 @@ function Shell({ user }: { user: CurrentUser }) {
     return () => {
       cancelled = true;
     };
-  }, [active, child, usesDedicatedWorkflow]);
+  }, [active, child, usesDedicatedWorkflow, me]);
 
   const createRecord = async (departmentId: string) => {
     if (!module || !title.trim()) {
@@ -321,8 +327,8 @@ function Shell({ user }: { user: CurrentUser }) {
         id: record.id,
         title: record.title,
         subtitle: `${record.moduleKey}, ${record.ownerName || "Unassigned"}`,
-        status: record.status === "DRAFT" ? "Draft" : record.status,
-        meta: record.description || `Created ${new Date(record.createdAt).toLocaleString()}`,
+        status: record.status === "DRAFT" ? "Draft" : record.status.charAt(0) + record.status.slice(1).toLowerCase().replaceAll('_', ' '),
+        meta: record.description || `Created ${new Date(record.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`,
         tone: "blue",
       };
 
@@ -341,7 +347,7 @@ function Shell({ user }: { user: CurrentUser }) {
       setSavingRecord(false);
     }
   };
-  return <div className="app-shell"><aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobile ? 'sidebar-open' : ''}`}><div className="brand-row"><img className="brand-logo" src="/brand/logo.svg" alt="Frontera Verde Nigeria" /><button className="icon-button sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}><Menu /></button><button className="icon-button mobile-close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div><nav className="nav-list" aria-label="Main navigation"><div className="nav-group workspace-group"><button type="button" className={`nav-group-head ${active === 'Home' || active === 'My Work' ? 'active' : ''}`} onClick={() => go('Home', 'Company Overview')} aria-label="Workspace"><LayoutDashboard /><span>Workspace</span></button><div className="nav-children"><button type="button" className={active === 'Home' ? 'current' : ''} onClick={() => go('Home', 'Company Overview')}>Company Overview</button><button type="button" className={active === 'My Work' ? 'current' : ''} onClick={() => go('My Work', 'My Work')}>My Work</button></div></div>{visibleModules.length > 0 && <p className="nav-label nav-label-spaced">Modules</p>}{visibleModules.map(m => <div className="nav-group" key={m.label}><button type="button" className={`nav-group-head ${active === m.label ? 'active' : ''}`} onClick={() => { setExpanded(x => x.includes(m.label) ? x.filter(label => label !== m.label) : [...x, m.label]); if (active !== m.label) go(m.label, 'Dashboard') }}><m.icon /><span>{m.label}</span>{expanded.includes(m.label) ? <ChevronDown /> : <ChevronRight />}</button>{expanded.includes(m.label) && <div className="nav-children">{m.children.map(c => <button type="button" key={c} className={active === m.label && child === c ? 'current' : ''} onClick={event => { event.stopPropagation(); go(m.label, c) }}>{c}</button>)}</div>}</div>)}</nav><div className="sidebar-bottom">{user.isAdmin && <NavButton icon={Settings2} label="Administration" active={active === 'Administration'} onClick={() => go('Administration', 'Users')} />}<SignOutButton /><button type="button" className="profile-row" onClick={() => go('Account', 'My account')} title="My account and password"><span className="profile-avatar">{user.name.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase()}</span><span><strong>{user.name}</strong><small>{user.email}</small></span></button></div></aside>{mobile && <button type="button" className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMobile(false)} />}<main className="main-content"><header className="topbar"><button className="icon-button menu-trigger" onClick={() => setMobile(true)} aria-label="Open navigation"><Menu /></button><div className="breadcrumbs">Frontera Verde <ChevronRight /> {active === 'Home' ? 'Company Overview' : active === 'My Work' ? 'My Work' : `${active} / ${child}`}</div><div className="topbar-actions"><QuickCreate go={go} /><label className="search-box"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search records" aria-label="Search records" /><kbd>/</kbd></label></div></header>{active === 'Home' ? <Home userName={user.name} go={go} modules={visibleModules} /> : active === 'My Work' ? <MyWorkWorkspace go={go} /> : active === 'Administration' ? <AdminWorkspace currentUserEmail={user.email} /> : active === 'Account' ? <AccountWorkspace name={user.name} email={user.email} /> : me && module && !canOpen(module.label, child) ? <NoAccess go={go} /> : !me && module ? <p className="upload-message page-content">Loading...</p> : <Workspace module={module ?? modules[0]} child={child} navigate={go} items={shown} statuses={statuses} filter={filter} setFilter={setFilter} form={form} setForm={setForm} selected={selected} setSelected={setSelected} title={title} setTitle={setTitle} description={description} setDescription={setDescription} createRecord={createRecord} notify={notify} recordsLoading={recordsLoading} />}{notice && <div className="toast" role="status"><Check /> {notice}</div>}</main></div>
+  return <div className="app-shell"><aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''} ${mobile ? 'sidebar-open' : ''}`}><div className="brand-row"><img className="brand-logo" src="/brand/logo.svg" alt="Frontera Verde Nigeria" /><button className="icon-button sidebar-toggle" onClick={() => setCollapsed(value => !value)} aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}><Menu /></button><button className="icon-button mobile-close" onClick={() => setMobile(false)} aria-label="Close navigation"><X /></button></div><nav className="nav-list" aria-label="Main navigation"><div className="nav-group workspace-group"><button type="button" className={`nav-group-head ${active === 'Home' || active === 'My Work' ? 'active' : ''}`} onClick={() => go('Home', 'Company Overview')} aria-label="Workspace"><LayoutDashboard /><span>Workspace</span></button><div className="nav-children"><button type="button" className={active === 'Home' ? 'current' : ''} onClick={() => go('Home', 'Company Overview')}>Company Overview</button><button type="button" className={active === 'My Work' ? 'current' : ''} onClick={() => go('My Work', 'My Work')}>My Work</button></div></div>{visibleModules.length > 0 && <p className="nav-label nav-label-spaced">Modules</p>}{visibleModules.map(m => <div className="nav-group" key={m.label}><button type="button" className={`nav-group-head ${active === m.label ? 'active' : ''}`} onClick={() => { setExpanded(x => x.includes(m.label) ? x.filter(label => label !== m.label) : [...x, m.label]); if (active !== m.label) go(m.label, 'Dashboard') }}><m.icon /><span>{m.label}</span>{expanded.includes(m.label) ? <ChevronDown /> : <ChevronRight />}</button>{expanded.includes(m.label) && <div className="nav-children">{m.children.map(c => <button type="button" key={c} className={active === m.label && child === c ? 'current' : ''} onClick={event => { event.stopPropagation(); go(m.label, c) }}>{c}</button>)}</div>}</div>)}</nav><div className="sidebar-bottom">{user.isAdmin && <NavButton icon={Settings2} label="Administration" active={active === 'Administration'} onClick={() => go('Administration', 'Users')} />}<SignOutButton /><button type="button" className="profile-row" onClick={() => go('Account', 'My account')} title="My account and password"><span className="profile-avatar">{user.name.split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase()}</span><span><strong>{user.name}</strong><small>{user.email}</small></span></button></div></aside>{mobile && <button type="button" className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMobile(false)} />}<main className="main-content"><header className="topbar"><button className="icon-button menu-trigger" onClick={() => setMobile(true)} aria-label="Open navigation"><Menu /></button><div className="breadcrumbs">Frontera Verde <ChevronRight /> {active === 'Home' ? 'Company Overview' : active === 'My Work' ? 'My Work' : `${active} / ${child}`}</div><div className="topbar-actions"><QuickCreate go={go} /><GlobalSearch go={go} /></div></header>{active === 'Home' ? <Home userName={user.name} go={go} modules={visibleModules} /> : active === 'My Work' ? <MyWorkWorkspace go={go} /> : active === 'Administration' ? <AdminWorkspace currentUserEmail={user.email} /> : active === 'Account' ? <AccountWorkspace name={user.name} email={user.email} /> : me && module && !canOpen(module.label, child) ? <NoAccess go={go} /> : !me && module ? <p className="upload-message page-content">Loading...</p> : <Workspace module={module ?? modules[0]} child={child} navigate={go} items={shown} statuses={statuses} filter={filter} setFilter={setFilter} form={form} setForm={setForm} selected={selected} setSelected={setSelected} title={title} setTitle={setTitle} description={description} setDescription={setDescription} createRecord={createRecord} notify={notify} recordsLoading={recordsLoading} />}{notice && <div className="toast" role="status"><Check /> {notice}</div>}</main></div>
 }
 
 function Home({
@@ -468,18 +474,17 @@ function Workspace({
     return (
       <>
         <RegisterWorkspace key={register.key} registerKey={register.key} />
-        {register.key === "logistics.vehicles" && (
-          <div className="module-page"><AssetDocuments /></div>
-        )}
       </>
     );
   }
 
   return (
     <div className="module-page">
-      <button className="back-link" onClick={() => setSelected(null)}>
-        <ArrowLeft /> Workspace overview
-      </button>
+      {selected && (
+        <button className="back-link" onClick={() => setSelected(null)}>
+          <ArrowLeft /> Back to {child === "Dashboard" ? module.label : child.toLowerCase()}
+        </button>
+      )}
       <section className="module-hero">
         <div>
           <h1>{child === "Dashboard" ? module.label : child}</h1>
@@ -512,9 +517,6 @@ function Workspace({
           assign your department before viewing or creating operational records.
         </p>
       ) : null}
-      {module.label === "Logistics & Assets" && child === "Vehicles" && (
-        <AssetDocuments />
-      )}
       {form && (
         <div className="workflow-panel">
           <div className="workflow-head">
@@ -637,7 +639,6 @@ function Workspace({
                 key={item.id}
                 onClick={() => setSelected(item)}
               >
-                <span className="record-id">{item.id}</span>
                 <Badge tone={item.tone}>{item.status}</Badge>
                 <h3>{item.title}</h3>
                 <p>{item.subtitle}</p>
@@ -656,323 +657,6 @@ function Workspace({
         </>
       )}
     </div>
-  )
-}
-function AssetDocuments() {
-  type DocumentRow = {
-    id: string
-    vehicleRef: string
-    documentType: string
-    originalFilename: string | null
-    contentType: string | null
-    sizeBytes: number | null
-    expiryDate: string | null
-    uploadedAt: string | null
-    uploadedBy: { name: string } | null
-  }
-
-  const vehicleRef = 'FV-04'
-  const requiredDocuments = [
-    { type: 'Vehicle registration and roadworthiness', category: 'Statutory permit' },
-    { type: 'Third-party motor insurance', category: 'Insurance' },
-    { type: 'Vehicle licence', category: 'State permit' },
-    { type: 'Vehicle inspection certificate', category: 'Inspection' },
-  ]
-
-  const {
-    departments,
-    canReadAllVehicleDocuments,
-    loading: departmentsLoading,
-    error: departmentsError,
-  } = useDepartments()
-  const [selectedDepartmentId, setSelectedDepartmentId] = useState("")
-  const [documents, setDocuments] = useState<DocumentRow[]>([])
-  const [loading, setLoading] = useState(true)
-  const [uploadingType, setUploadingType] = useState<string | null>(null)
-  const [message, setMessage] = useState('')
-  const [expiryDates, setExpiryDates] = useState<Record<string, string>>({})
-  const documentRequestId = useRef(0)
-
-  useEffect(() => {
-    if (
-      !selectedDepartmentId &&
-      departments.length > 0 &&
-      !canReadAllVehicleDocuments
-    ) {
-      setSelectedDepartmentId(departments[0].id)
-    }
-  }, [canReadAllVehicleDocuments, departments, selectedDepartmentId])
-
-  const loadDocuments = useCallback(async () => {
-    if (!selectedDepartmentId && !canReadAllVehicleDocuments) return
-
-    const requestId = ++documentRequestId.current
-    setLoading(true)
-    try {
-      const departmentQuery = selectedDepartmentId
-        ? `&departmentId=${encodeURIComponent(selectedDepartmentId)}`
-        : ""
-      const response = await fetch(
-        `/api/vehicle-documents?vehicleRef=${encodeURIComponent(vehicleRef)}${departmentQuery}`,
-        { cache: 'no-store' },
-      )
-      const result = await response.json()
-      if (!response.ok) throw new Error(result.error || 'Could not load documents.')
-      if (requestId === documentRequestId.current) {
-        setDocuments(result.documents as DocumentRow[])
-        setMessage('')
-      }
-    } catch (error) {
-      if (requestId === documentRequestId.current) {
-        setMessage(
-          error instanceof Error ? error.message : 'Could not load documents.',
-        )
-      }
-    } finally {
-      if (requestId === documentRequestId.current) setLoading(false)
-    }
-  }, [canReadAllVehicleDocuments, selectedDepartmentId, vehicleRef])
-
-  useEffect(() => {
-    if (!selectedDepartmentId && !canReadAllVehicleDocuments) {
-      documentRequestId.current += 1
-      setLoading(false)
-      return
-    }
-
-    void loadDocuments()
-  }, [canReadAllVehicleDocuments, loadDocuments, selectedDepartmentId])
-
-  const upload = async (documentType: string, file: File) => {
-    setUploadingType(documentType)
-    setMessage('Uploading document...')
-
-    const data = new FormData()
-    data.append('file', file)
-    data.append('departmentId', selectedDepartmentId)
-    data.append('vehicleRef', vehicleRef)
-    data.append('documentType', documentType)
-
-    const existingExpiryDate = documentFor(documentType)?.expiryDate?.slice(0, 10) ?? ''
-    const expiryDate = expiryDates[documentType] ?? existingExpiryDate
-    data.append('expiryDate', expiryDate)
-
-    try {
-      const response = await fetch('/api/upload', {
-        method: 'POST',
-        body: data,
-      })
-      const result = await response.json()
-      if (!response.ok) throw new Error(result.error || 'Upload failed.')
-
-      await loadDocuments()
-      setMessage(`${file.name} uploaded successfully.`)
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Upload failed.')
-    } finally {
-      setUploadingType(null)
-    }
-  }
-
-  const download = async (documentId: string, filename: string) => {
-    setMessage('Preparing download...')
-    try {
-      const response = await fetch(
-        `/api/vehicle-documents/${encodeURIComponent(documentId)}/download`,
-      )
-      if (!response.ok) {
-        const result = await response.json().catch(() => ({}))
-        throw new Error(result.error || 'Download failed.')
-      }
-
-      const blob = await response.blob()
-      const objectUrl = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = objectUrl
-      link.download = filename || 'vehicle-document'
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(objectUrl)
-      setMessage('Download started.')
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Download failed.')
-    }
-  }
-
-  const formatDate = (value: string | null) => {
-    if (!value) return 'No expiry date recorded'
-    const date = new Date(`${value.slice(0, 10)}T00:00:00`)
-    return Number.isNaN(date.getTime())
-      ? 'Invalid date'
-      : date.toLocaleDateString('en-GB', {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-        })
-  }
-
-  const documentFor = (type: string) =>
-    documents.find(document => document.documentType === type)
-
-  const missingCount = requiredDocuments.filter(
-    item => !documentFor(item.type)?.originalFilename,
-  ).length
-
-  return (
-    <section className="asset-documents panel">
-      <div className="panel-header">
-        <div>
-          <h2>Compliance documents for {vehicleRef}</h2>
-        </div>
-        <Badge tone={missingCount > 0 ? 'orange' : 'green'}>
-          {loading ? 'Loading' : `${missingCount} missing`}
-        </Badge>
-      </div>
-
-      <div className="document-notice">
-        <ShieldCheck />
-        <span>
-          Document records are loaded from the database. An uploaded file does not
-          by itself confirm that a permit is valid or legally compliant.
-        </span>
-      </div>
-
-      {departmentsError && <p className="upload-message" role="alert">{departmentsError}</p>}
-      {!departmentsLoading &&
-        departments.length === 0 &&
-        !canReadAllVehicleDocuments &&
-        !departmentsError && (
-        <p className="upload-message" role="status">
-          Your account is not assigned to a department and cannot view or upload
-          vehicle documents.
-        </p>
-      )}
-      {(departments.length > 0 || canReadAllVehicleDocuments) && (
-        <label className="filter-select">
-          Department
-          <select
-            value={selectedDepartmentId}
-            onChange={event => {
-              setDocuments([])
-              setSelectedDepartmentId(event.target.value)
-            }}
-            disabled={Boolean(uploadingType)}
-          >
-            {canReadAllVehicleDocuments && (
-              <option value="">All departments (read-only)</option>
-            )}
-            {departments.map(department => (
-              <option key={department.id} value={department.id}>
-                {department.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      <div className="document-list">
-        {requiredDocuments.map(item => {
-          const document = documentFor(item.type)
-          const isUploaded = Boolean(document?.originalFilename)
-          const isUploading = uploadingType === item.type
-
-          return (
-            <div className="document-row" key={item.type}>
-              <div className="document-icon"><FileText /></div>
-
-              <div className="document-copy">
-                <strong>{item.type}</strong>
-                <small>
-                  {item.category}, {document?.originalFilename || 'No file uploaded'}
-                </small>
-                <small>
-                  {document?.expiryDate
-                    ? `Expiry: ${formatDate(document.expiryDate)}`
-                    : 'Expiry date not recorded'}
-                </small>
-                {document?.uploadedAt && (
-                  <small>
-                    Uploaded: {formatDate(document.uploadedAt)}
-                    {document.uploadedBy?.name
-                      ? `, By ${document.uploadedBy.name}`
-                      : ''}
-                  </small>
-                )}
-              </div>
-
-              <Badge tone={isUploaded ? 'green' : 'orange'}>
-                {isUploaded ? 'Uploaded' : 'Missing'}
-              </Badge>
-
-              {isUploaded && document && (
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={() =>
-                    void download(document.id, document.originalFilename || 'document')
-                  }
-                >
-                  <Download /> Download
-                </button>
-              )}
-
-              <div className="document-upload-controls">
-                <label className="expiry-input">
-                  <span>Expiry date (optional)</span>
-                  <input
-                    type="date"
-                    value={expiryDates[item.type] ?? document?.expiryDate?.slice(0, 10) ?? ''}
-                    onChange={event =>
-                      setExpiryDates(current => ({
-                        ...current,
-                        [item.type]: event.target.value,
-                      }))
-                    }
-                    disabled={Boolean(uploadingType)}
-                  />
-                </label>
-
-                <label className="upload-button">
-                  <Upload /> {isUploading ? 'Uploading...' : isUploaded ? 'Replace' : 'Upload'}
-                  <input
-                    type="file"
-                    accept="application/pdf,image/jpeg,image/png,image/webp"
-                    disabled={
-                      Boolean(uploadingType) ||
-                      loading ||
-                      departmentsLoading ||
-                      !selectedDepartmentId
-                    }
-                    onChange={event => {
-                      const file = event.target.files?.[0]
-                      if (file) void upload(item.type, file)
-                      event.currentTarget.value = ''
-                    }}
-                  />
-                </label>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-
-      {loading && <p className="upload-message" role="status">Loading documents...</p>}
-      {message && <p className="upload-message" role="status">{message}</p>}
-      <button
-        type="button"
-        className="secondary-button"
-        onClick={() => void loadDocuments()}
-        disabled={
-          loading ||
-          departmentsLoading ||
-          Boolean(uploadingType) ||
-          (!selectedDepartmentId && !canReadAllVehicleDocuments)
-        }
-      >
-        Refresh documents
-      </button>
-    </section>
   )
 }
 function NoAccess({ go }: { go: (module: string, page?: string) => void }) {

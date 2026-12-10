@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import HistoryList from "@/components/history-list";
+import { displayValue, fieldLabel, formatMoney } from "@/lib/ui/format";
 import DownloadLink from "@/components/download-link";
 import { usePageIntent } from "@/lib/ui/intents";
 import { ArrowLeft, ArrowUpRight, Check, Plus, X } from "lucide-react";
@@ -79,7 +81,7 @@ const FORMS: Record<WorkflowModule, { titleLabel: string; fields: Field[] }> = {
   FLEET: {
     titleLabel: "Maintenance work required",
     fields: [
-      { key: "vehicleRef", label: "Vehicle reference", type: "text", required: true },
+      { key: "vehicleRef", label: "Vehicle", type: "text", required: true },
       {
         key: "maintenanceType",
         label: "Maintenance type",
@@ -94,8 +96,6 @@ const FORMS: Record<WorkflowModule, { titleLabel: string; fields: Field[] }> = {
         ],
       },
       { key: "odometerKm", label: "Odometer (km)", type: "number", required: true },
-      { key: "amount", label: "Estimated cost", type: "number" },
-      { key: "currency", label: "Currency", type: "text" },
     ],
   },
   HR: {
@@ -228,6 +228,14 @@ function statusTone(status: WorkflowStatus): string {
 
 const formatAmount = (value: string) => Number(value).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+const NEW_TITLES: Record<WorkflowModule, string> = {
+  PROCUREMENT: "New purchase request",
+  FINANCE: "New payment request",
+  FLEET: "New maintenance request",
+  HR: "New leave request",
+  HSE: "New incident report",
+};
+
 function nextActions(module: WorkflowModule, status: WorkflowStatus): WorkflowStatus[] {
   const candidates: WorkflowStatus[] = [
     "SUBMITTED",
@@ -288,7 +296,7 @@ export default function WorkflowWorkspace({
       { cache: "no-store" },
     );
     const result: unknown = await response.json();
-    if (!response.ok) throw new Error(errorFrom(result, "Workflow records could not be loaded."));
+    if (!response.ok) throw new Error(errorFrom(result, "Requests could not be loaded. Try again."));
     if (
       !isObject(result) ||
       !Array.isArray(result.workflows) ||
@@ -298,7 +306,7 @@ export default function WorkflowWorkspace({
       typeof result.canApprove !== "boolean" ||
       typeof result.canReconcile !== "boolean"
     ) {
-      throw new Error("The workflow response was invalid.");
+      throw new Error("Requests could not be read. Refresh the page.");
     }
     setWorkflows(result.workflows);
     setPermissions({
@@ -337,7 +345,7 @@ export default function WorkflowWorkspace({
       { cache: "no-store" },
     );
     const result: unknown = await response.json();
-    if (!response.ok) throw new Error(errorFrom(result, "Workflow details could not be loaded."));
+    if (!response.ok) throw new Error(errorFrom(result, "This request could not be opened. Try again."));
     if (
       !isObject(result) ||
       !isWorkflow(result.workflow) ||
@@ -346,7 +354,7 @@ export default function WorkflowWorkspace({
       typeof result.canApprove !== "boolean" ||
       typeof result.canReconcile !== "boolean"
     ) {
-      throw new Error("The workflow detail response was invalid.");
+      throw new Error("This request could not be read. Refresh the page.");
     }
     const canManage = result.canManage;
     const canApprove = result.canApprove;
@@ -381,7 +389,7 @@ export default function WorkflowWorkspace({
         await Promise.all([loadWorkflows(), loadDepartments()]);
       } catch (error) {
         if (!cancelled) {
-          setMessage(error instanceof Error ? error.message : "Workflow data could not be loaded.");
+          setMessage(error instanceof Error ? error.message : "Requests could not be loaded. Try again.");
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -458,16 +466,16 @@ export default function WorkflowWorkspace({
         },
       );
       const result: unknown = await response.json();
-      if (!response.ok) throw new Error(errorFrom(result, "The workflow record could not be saved."));
+      if (!response.ok) throw new Error(errorFrom(result, "The request could not be saved. Try again."));
       if (!isObject(result) || !isWorkflow(result.workflow)) {
-        throw new Error("The saved workflow response was invalid.");
+        throw new Error("The request was saved but could not be shown. Refresh the page.");
       }
       await loadWorkflows();
       await loadDetail(result.workflow.id);
       resetForm();
       setMessage(`${result.workflow.reference} was created.`);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "The workflow record could not be saved.");
+      setMessage(error instanceof Error ? error.message : "The request could not be saved. Try again.");
     } finally {
       setSaving(false);
     }
@@ -492,12 +500,12 @@ export default function WorkflowWorkspace({
         },
       );
       const result: unknown = await response.json();
-      if (!response.ok) throw new Error(errorFrom(result, "The workflow transition failed."));
+      if (!response.ok) throw new Error(errorFrom(result, "The status could not be changed. Try again."));
       await Promise.all([loadWorkflows(), loadDetail(selected.id)]);
       setDecisionNote("");
       setMessage(`${selected.reference} moved to ${STATUS_LABELS[status]}.`);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "The workflow transition failed.");
+      setMessage(error instanceof Error ? error.message : "The status could not be changed. Try again.");
     } finally {
       setSaving(false);
     }
@@ -519,18 +527,37 @@ export default function WorkflowWorkspace({
     return permissions.canManage;
   }
 
+  const [vehicles, setVehicles] = useState<string[]>([]);
+  useEffect(() => {
+    if (module !== "FLEET") return;
+    let cancelled = false;
+    // Vehicles come from the Vehicles register; without access the field stays free text.
+    fetch("/api/registers/logistics.vehicles?status=ACTIVE", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (cancelled || !body) return;
+        const list = (body.entries as { title: string; data: Record<string, unknown> }[]).map((entry) =>
+          typeof entry.data.plateNumber === "string" ? `${entry.title}, ${entry.data.plateNumber}` : entry.title,
+        );
+        setVehicles([...new Set(list)].sort());
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [module]);
+
   usePageIntent(page, permissions.canCreate && departments.length > 0, { create: () => { setFormOpen(true); } });
+  usePageIntent(page, !loading, { open: (id) => void loadDetail(id).catch(() => undefined) });
 
   return (
     <div className="module-page">
       {selected && (
         <button className="back-link" onClick={() => { setSelected(null); setDecisionNote(""); }}>
-          <ArrowLeft /> Workflow register
+          <ArrowLeft /> Back to {page === "Dashboard" ? settings.label : page}
         </button>
       )}
-      <section className="module-hero">
+      {!selected && <section className="module-hero">
         <div>
-          <h1>{selected ? selected.title : settings.label}</h1>
+          <h1>{page === "Dashboard" ? settings.label : page}</h1>
         </div>
         {!selected && permissions.canCreate && departments.length > 0 && (
           <button
@@ -542,7 +569,7 @@ export default function WorkflowWorkspace({
             <Plus /> New request
           </button>
         )}
-      </section>
+      </section>}
 
       {module === "FINANCE" && departments.length === 0 && (
         <div className="document-notice">
@@ -558,7 +585,7 @@ export default function WorkflowWorkspace({
         <form className="workflow-panel" onSubmit={(event) => void createWorkflow(event)}>
           <div className="workflow-head">
             <div>
-              <h2>Create {settings.label} record</h2>
+              <h2>{NEW_TITLES[module]}</h2>
             </div>
             <button
               className="icon-button"
@@ -605,7 +632,16 @@ export default function WorkflowWorkspace({
             {formDefinition.fields.map((field) => (
               <label className={field.wide ? "wide" : undefined} key={field.key}>
                 {field.label}
-                {field.type === "select" ? (
+                {field.key === "vehicleRef" && vehicles.length > 0 ? (
+                  <select
+                    value={formValues[field.key] ?? ""}
+                    onChange={(event) => setFormValues((current) => ({ ...current, [field.key]: event.target.value }))}
+                    required={field.required}
+                  >
+                    <option value="">Select a vehicle...</option>
+                    {vehicles.map((vehicle) => <option key={vehicle} value={vehicle}>{vehicle}</option>)}
+                  </select>
+                ) : field.type === "select" ? (
                   <select
                     value={formValues[field.key] ?? ""}
                     onChange={(event) =>
@@ -709,13 +745,13 @@ export default function WorkflowWorkspace({
       )}
 
       {loading ? (
-        <p className="upload-message" role="status">Loading workflow records...</p>
+        <p className="upload-message" role="status">Loading...</p>
       ) : selected ? (
         <section className="detail-view">
           <div className="detail-head">
             <div>
-                            <h2>{selected.title}</h2>
-              <p>{selected.description || selected.counterparty || "No additional description."}</p>
+              <h1>{selected.title}</h1>
+              {selected.description && <p className="detail-summary">{selected.description}</p>}
             </div>
             <div className="detail-head-actions">
               <DownloadLink format="docx" params={{ source: "workflow", module, id: selected.id }} />
@@ -728,10 +764,11 @@ export default function WorkflowWorkspace({
             <div><span>Reference</span><strong>{selected.reference}</strong></div>
             <div><span>Department</span><strong>{selected.department.name}</strong></div>
             <div><span>Requested by</span><strong>{selected.createdBy?.name || "Former user"}</strong></div>
-            <div><span>Amount / payee or asset</span><strong>{selected.amount ? `${selected.currency} ${formatAmount(selected.amount)}` : selected.counterparty || "Not recorded"}</strong></div>
-            <div><span>Due / scheduled</span><strong>{formatDate(selected.dueDate)}</strong></div>
+            {selected.amount && <div><span>Amount</span><strong>{formatMoney(selected.amount, selected.currency)}</strong></div>}
+            {selected.counterparty && <div><span>Payee, supplier or asset</span><strong>{selected.counterparty}</strong></div>}
+            <div><span>Due date</span><strong>{formatDate(selected.dueDate)}</strong></div>
             {Object.entries(selected.details).map(([key, value]) => (
-              <div key={key}><span>{key.replaceAll(/([A-Z])/g, " $1")}</span><strong>{String(value)}</strong></div>
+              <div key={key}><span>{fieldLabel(key)}</span><strong>{displayValue(value)}</strong></div>
             ))}
           </div>
           {nextActions(module, selected.status).some(
@@ -764,24 +801,7 @@ export default function WorkflowWorkspace({
                 </button>
               ))}
           </div>
-          <div className="workflow-panel">
-            <h3>Audit history</h3>
-            {auditEvents.length === 0 ? (
-              <p>No audit events are available.</p>
-            ) : (
-              <ol>
-                {auditEvents.map((event) => (
-                  <li key={event.id}>
-                    <strong>{event.action}</strong>, {event.actorLabel || "Former user"}
-                    <p>{event.summary || "Workflow updated"}, {formatDate(event.createdAt)}</p>
-                    {typeof event.changes?.decisionNote === "string" && (
-                      <p>Decision note: {event.changes.decisionNote}</p>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
+          <HistoryList events={auditEvents} />
         </section>
       ) : (
         <>
@@ -791,13 +811,13 @@ export default function WorkflowWorkspace({
               <p>
                 {module === "FINANCE"
                   ? "Records are visible only through the explicit finance-wide read permission. Department membership is required to create or update payments."
-                  : "This workflow requires membership in the relevant department."}
+                  : "You need to be in the relevant department to use this page."}
               </p>
             </div>
           )}
           <div className="module-toolbar">
             <div>
-              <h2>{page === "Dashboard" ? settings.label : page}</h2>
+              <h2>{shown.length} {shown.length === 1 ? "request" : "requests"}</h2>
             </div>
             <div className="filter-row">
               <DownloadLink format="xlsx" params={{ source: "workflow", module, page: page === "Dashboard" ? undefined : page }} />
@@ -818,7 +838,7 @@ export default function WorkflowWorkspace({
                 className="record-card"
                 key={workflow.id}
                 onClick={() => void loadDetail(workflow.id).catch((error: unknown) =>
-                  setMessage(error instanceof Error ? error.message : "Workflow details could not be loaded."),
+                  setMessage(error instanceof Error ? error.message : "This request could not be opened. Try again."),
                 )}
               >
                 <span className="record-id">{workflow.reference}, {workflow.department.name}</span>
@@ -836,7 +856,7 @@ export default function WorkflowWorkspace({
             ))}
             {shown.length === 0 && (
               <div className="empty-state">
-                <h3>No workflow records found</h3>
+                <h3>No requests yet</h3>
                 <p>No records are available in the departments you can access.</p>
               </div>
             )}

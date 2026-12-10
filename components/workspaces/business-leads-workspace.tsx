@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import HistoryList from "@/components/history-list";
 import DownloadLink from "@/components/download-link";
 import { usePageIntent } from "@/lib/ui/intents";
 import { ArrowLeft, ArrowUpRight, Plus, X } from "lucide-react";
@@ -169,12 +170,13 @@ export default function BusinessLeadsWorkspace() {
   }
 
   usePageIntent("Leads and Contacts", canManage && departments.length > 0, { create: () => { setSelected(null); setValues(EMPTY); setCreating(true); setMessage(""); } });
+  usePageIntent("Leads and Contacts", !loading, { open: (id) => void loadDetail(id).catch(() => undefined) });
 
   return (
     <div className="module-page">
       {selected && !editing && (
         <button type="button" className="back-link" onClick={() => { setSelected(null); setMessage(""); }}>
-          <ArrowLeft /> Lead register
+          <ArrowLeft /> Back to leads and contacts
         </button>
       )}
       <section className="module-hero">
@@ -220,38 +222,27 @@ export default function BusinessLeadsWorkspace() {
       )}
       {loading ? <p role="status">Loading business leads...</p> : selected && !editing ? (
         <section className="detail-view">
-          <h2>{selected.contactName}</h2>
-          <p>{selected.department.name}, {LABELS[selected.status]}</p>
-          <p>Email: {selected.contactEmail || "Not provided"}</p>
-          <p>Phone: {selected.contactPhone || "Not provided"}</p>
-          <p>Follow-up: {selected.followUpDate?.slice(0, 10) || "Not scheduled"}</p>
-          <p>Notes: {selected.notes || "None"}</p>
-          <h3>Audit history</h3>
-          {audit.map((entry) => (
-            <div key={entry.id}>
-              <p>{new Date(entry.createdAt).toLocaleString()}, {entry.actorLabel || "Unknown"}, {entry.action}</p>
-              {isObject(entry.changes) && isObject(entry.changes.values) &&
-                Object.entries(entry.changes.values).map(([field, change]) =>
-                  isObject(change) &&
-                  (typeof change.from === "string" || change.from === null) &&
-                  (typeof change.to === "string" || change.to === null) ? (
-                    <p key={field}>{field}: {change.from || "(empty)"} → {change.to || "(empty)"}</p>
-                  ) : null,
-                )}
-            </div>
-          ))}
+          <div className="detail-columns">
+            <div><span>Status</span><strong>{LABELS[selected.status]}</strong></div>
+            <div><span>Contact</span><strong>{selected.contactName}</strong></div>
+            <div><span>Department</span><strong>{selected.department.name}</strong></div>
+            <div><span>Email</span><strong>{selected.contactEmail || "Not provided"}</strong></div>
+            <div><span>Phone</span><strong>{selected.contactPhone || "Not provided"}</strong></div>
+            <div><span>Follow-up</span><strong>{selected.followUpDate ? new Date(selected.followUpDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "Not scheduled"}</strong></div>
+            <div className="wide"><span>Notes</span><strong>{selected.notes || "None"}</strong></div>
+          </div>
+          <HistoryList events={audit} />
         </section>
       ) : !creating && !editing ? (
         <div>
-          <p>Showing up to the 200 most recently created leads in your department scope.</p>
           <div className="record-grid">
           {leads.map((lead) => <button type="button" className="record-card" key={lead.id} onClick={() => {
             setMessage("");
             void loadDetail(lead.id).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Lead could not be loaded."));
           }}>
-            <h3>{lead.organisation}</h3><p>{lead.contactName}, {LABELS[lead.status]}</p><small>{lead.department.name}</small><ArrowUpRight />
+            <span className="badge blue">{LABELS[lead.status]}</span><h3>{lead.organisation}</h3><p>{lead.contactName}</p>{lead.followUpDate && <small>Follow up {new Date(lead.followUpDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</small>}<span className="record-id">{lead.department.name}</span><ArrowUpRight />
           </button>)}
-          {leads.length === 0 && !message && <p>No business leads are available in your department scope.</p>}
+          {leads.length === 0 && !message && <div className="empty-state"><h3>No leads yet</h3><p>Leads and contacts you add appear here.</p></div>}
           </div>
         </div>
       ) : null}

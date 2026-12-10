@@ -42,14 +42,14 @@ export async function GET(request: Request, context: RouteContext) {
     );
     if (!module) {
       return NextResponse.json(
-        { error: "A valid workflow module is required." },
+        { error: "Choose a valid request type." },
         { status: 400 },
       );
     }
     const settings = WORKFLOW_MODULES[module];
     if (!(await hasPermission(session.user.id, settings.readPermission))) {
       return NextResponse.json(
-        { error: "You do not have permission to read workflow records." },
+        { error: "You do not have permission to read requests." },
         { status: 403 },
       );
     }
@@ -57,7 +57,7 @@ export async function GET(request: Request, context: RouteContext) {
     const { id } = await context.params;
     if (!UUID_PATTERN.test(id)) {
       return NextResponse.json(
-        { error: "Invalid workflow record ID." },
+        { error: "Invalid request ID." },
         { status: 400 },
       );
     }
@@ -67,7 +67,7 @@ export async function GET(request: Request, context: RouteContext) {
     });
     if (!record || record.workflowType !== settings.type) {
       return NextResponse.json(
-        { error: "Workflow record not found." },
+        { error: "Request not found." },
         { status: 404 },
       );
     }
@@ -78,7 +78,7 @@ export async function GET(request: Request, context: RouteContext) {
     );
     if (!departmentIds.includes(record.departmentId)) {
       return NextResponse.json(
-        { error: "Workflow record not found." },
+        { error: "Request not found." },
         { status: 404 },
       );
     }
@@ -91,7 +91,7 @@ export async function GET(request: Request, context: RouteContext) {
     });
     if (!workflow) {
       return NextResponse.json(
-        { error: "Workflow record not found." },
+        { error: "Request not found." },
         { status: 404 },
       );
     }
@@ -141,7 +141,7 @@ export async function GET(request: Request, context: RouteContext) {
   } catch {
     console.error("Workflow detail request failed.");
     return NextResponse.json(
-      { error: "Workflow details could not be loaded." },
+      { error: "This request could not be opened. Try again." },
       { status: 500 },
     );
   }
@@ -162,14 +162,14 @@ export async function PATCH(request: Request, context: RouteContext) {
     );
     if (!module) {
       return NextResponse.json(
-        { error: "A valid workflow module is required." },
+        { error: "Choose a valid request type." },
         { status: 400 },
       );
     }
     const settings = WORKFLOW_MODULES[module];
     if (!(await hasPermission(session.user.id, settings.readPermission))) {
       return NextResponse.json(
-        { error: "You do not have permission to read workflow records." },
+        { error: "You do not have permission to read requests." },
         { status: 403 },
       );
     }
@@ -177,7 +177,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const { id } = await context.params;
     if (!UUID_PATTERN.test(id)) {
       return NextResponse.json(
-        { error: "Invalid workflow record ID." },
+        { error: "Invalid request ID." },
         { status: 400 },
       );
     }
@@ -196,14 +196,14 @@ export async function PATCH(request: Request, context: RouteContext) {
       !Object.hasOwn(body, "status")
     ) {
       return NextResponse.json(
-        { error: "Provide a valid workflow status transition and optional decision note." },
+        { error: "Provide a valid request status transition and optional decision note." },
         { status: 400 },
       );
     }
     const nextStatus = parseWorkflowStatus(body.status);
     if (!nextStatus) {
       return NextResponse.json(
-        { error: "Workflow status is invalid." },
+        { error: "Choose a valid status." },
         { status: 400 },
       );
     }
@@ -233,7 +233,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     });
     if (!existing) {
       return NextResponse.json(
-        { error: "Workflow record not found." },
+        { error: "Request not found." },
         { status: 404 },
       );
     }
@@ -251,7 +251,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       requiredPermission = settings.approvePermission ?? settings.managePermission;
       if (existing.createdByUserId === session.user.id) {
         return NextResponse.json(
-          { error: "A requester cannot approve or reject their own workflow record." },
+          { error: "A requester cannot approve or reject their own request." },
           { status: 409 },
         );
       }
@@ -271,7 +271,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     if (!(await hasPermission(session.user.id, requiredPermission))) {
       return NextResponse.json(
-        { error: "You do not have permission to perform this workflow action." },
+        { error: "You do not have permission to perform this request action." },
         { status: 403 },
       );
     }
@@ -312,13 +312,13 @@ export async function PATCH(request: Request, context: RouteContext) {
   } catch (error) {
     if (error instanceof TransitionConflict) {
       return NextResponse.json(
-        { error: "The workflow record changed. Reload and retry the transition." },
+        { error: "The request changed. Reload and retry the transition." },
         { status: 409 },
       );
     }
     console.error("Workflow transition failed.");
     return NextResponse.json(
-      { error: "The workflow status could not be updated." },
+      { error: "The request status could not be updated." },
       { status: 500 },
     );
   }
