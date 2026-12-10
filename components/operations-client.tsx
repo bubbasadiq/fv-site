@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createAuthClient } from 'better-auth/react'
-import { ArrowLeft, ArrowUpRight, Box, BriefcaseBusiness, Check, ChevronDown, ChevronRight, CircleDollarSign, Download, FileText, FolderKanban, Grid2X2, LayoutDashboard, LogOut, Menu, Plus, Search, Settings2, ShieldCheck, Truck, Upload, Users, X, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Box, BriefcaseBusiness, Check, ChevronDown, ChevronRight, CircleDollarSign, Download, FileText, FolderKanban, Grid2X2, LayoutDashboard, LogOut, Menu, Plus, Search, Settings2, Shield, ShieldCheck, Truck, Upload, Users, X, type LucideIcon } from 'lucide-react'
 import ProjectsWorkspace from "@/components/workspaces/projects-workspace";
 import ProjectWorkWorkspace from "@/components/workspaces/project-workspace";
 import DashboardWorkspace from "@/components/workspaces/dashboard-workspace";
@@ -28,12 +28,13 @@ type Module = { label: string; icon: LucideIcon; children: string[] }
 const modules: Module[] = [
   { label: 'Operations', icon: LayoutDashboard, children: ['Dashboard', 'Action Tracker', 'Operational Records'] },
   { label: 'Business Development', icon: Grid2X2, children: ['Dashboard', 'Leads and Contacts', 'Opportunities', 'Tenders', 'Proposals'] },
-  { label: 'Projects & Construction', icon: FolderKanban, children: ['Dashboard', 'Projects', 'Tasks and Assignments', 'Site Diary', 'Site Reports', 'Issues and Corrective Actions'] },
+  { label: 'Projects & Construction', icon: FolderKanban, children: ['Dashboard', 'Projects', 'Tasks and Assignments', 'Site Diary', 'Site Reports', 'Issues and Corrective Actions', 'Subcontractors', 'Subcontractor Claims', 'Subcontractor Ratings'] },
   { label: 'Procurement', icon: BriefcaseBusiness, children: ['Dashboard', 'Purchase Requests', 'Supplier Quotations', 'Quotation Comparisons', 'Purchase Orders', 'Goods Receipt', 'Vendor Register'] },
   { label: 'Finance & Approvals', icon: CircleDollarSign, children: ['Dashboard', 'Payment Requests', 'Approvals', 'Reconciliation'] },
   { label: 'Inventory & Stores', icon: Box, children: ['Dashboard', 'Stock Overview', 'Items and Materials', 'Material Requests', 'Stock Issues', 'Stock Transfers', 'Stock Counts'] },
   { label: 'HR', icon: Users, children: ['Dashboard', 'Employee Directory', 'Leave Requests', 'Onboarding', 'Offboarding', 'HR Documents', 'Facilities and Maintenance'] },
   { label: 'Logistics & Assets', icon: Truck, children: ['Dashboard', 'Trip Requests', 'Trip Assignments', 'Vehicles', 'Drivers', 'Trip Reports', 'Vehicle Maintenance'] },
+  { label: 'Security', icon: Shield, children: ['Dashboard', 'Guard Register', 'Shift Roster', 'Gate Log'] },
   { label: 'HSE & Incidents', icon: ShieldCheck, children: ['Dashboard', 'Incidents and Hazards', 'Inspections', 'Toolbox Talks', 'Corrective Actions', 'Drugs and Infirmary', 'HSE Reports'] },
   { label: 'Documents & Forms', icon: FileText, children: ['Dashboard', 'Document Register', 'File Repository', 'Forms', 'Form Submissions', 'Document Requests'] },
 ]
@@ -456,7 +457,12 @@ function Workspace({
     return <WithAccessNote page={child}><PurchaseOrdersWorkspace /></WithAccessNote>;
   }
   if (child === "Dashboard") {
-    return <DashboardWorkspace moduleLabel={module.label} navigate={navigate} />;
+    return (
+      <div className="module-page">
+        <section className="module-hero"><div><h1>{module.label}</h1></div></section>
+        <DashboardWorkspace moduleLabel={module.label} navigate={navigate} />
+      </div>
+    );
   }
   const projectWorkType = projectWorkTypeForPage(module.label, child);
   if (projectWorkType) {

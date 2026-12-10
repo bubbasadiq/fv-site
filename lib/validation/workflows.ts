@@ -1,3 +1,5 @@
+export const HSE_CATEGORIES = ["SAFETY", "HEALTH", "ENVIRONMENT", "SECURITY", "NEAR_MISS"];
+
 export const WORKFLOW_MODULES = {
   PROCUREMENT: {
     type: "PROCUREMENT_REQUEST",
@@ -50,7 +52,7 @@ export const WORKFLOW_MODULES = {
     createPermission: "hse.records.manage",
     managePermission: "hse.records.manage",
     approvePermission: null,
-    globalReadPermission: null,
+    globalReadPermission: "hse.records.read.all",
     prefix: "HSE",
     initialStatus: "OPEN",
   },
@@ -356,6 +358,10 @@ export function parseWorkflowInput(
         "severity",
         "location",
         "correctiveAction",
+        "category",
+        "policeReport",
+        "itemsAffected",
+        "estimatedLoss",
       ])
     ) {
       return { ok: false, error: "HSE details contain unsupported fields." };
@@ -383,12 +389,28 @@ export function parseWorkflowInput(
         error: "Incident location and immediate corrective action are required.",
       };
     }
+    const category = value.details.category ?? "SAFETY";
+    if (typeof category !== "string" || !HSE_CATEGORIES.includes(category)) {
+      return { ok: false, error: "Select a valid incident category." };
+    }
+    const policeReport = parseOptionalText(value.details.policeReport, "Police report number", 80);
+    if (!policeReport.ok) return policeReport;
+    const itemsAffected = parseOptionalText(value.details.itemsAffected, "Items lost or damaged", 2000);
+    if (!itemsAffected.ok) return itemsAffected;
+    const loss = value.details.estimatedLoss;
+    if (loss !== undefined && loss !== null && loss !== "" && (typeof loss !== "number" || !Number.isFinite(loss) || loss < 0 || loss > 999_999_999_999)) {
+      return { ok: false, error: "Estimated loss must be zero or more." };
+    }
     Object.assign(details, {
       incidentDate: incidentDate.value,
       severity,
       location: location.value,
       correctiveAction: correctiveAction.value,
+      category,
     });
+    if (policeReport.value) details.policeReport = policeReport.value;
+    if (itemsAffected.value) details.itemsAffected = itemsAffected.value;
+    if (typeof loss === "number") details.estimatedLoss = Math.round(loss * 100) / 100;
   }
 
   return {

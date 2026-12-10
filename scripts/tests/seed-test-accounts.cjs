@@ -1,10 +1,10 @@
 require("dotenv/config");
-// Test and demo accounts for local databases only: eight departments and one
+// Test and demo accounts for local databases only: nine departments and one
 // account per role, all with the password in TEST_PASSWORD (default
 // DevPass-12345). Refuses to run unless DATABASE_URL points at localhost.
 const crypto = require("node:crypto");
 const { Client } = require(process.cwd() + "/node_modules/pg");
-const DEPTS = [["OPERATIONS","Operations"],["PROCUREMENT","Procurement"],["FINANCE","Finance"],["HR","Human Resources"],["HSE","Health, Safety and Environment"],["LOGISTICS","Logistics and Stores"],["PROJECTS","Projects and Construction"],["BUSINESS_DEVELOPMENT","Business Development"]];
+const DEPTS = [["SECURITY","Security"],["OPERATIONS","Operations"],["PROCUREMENT","Procurement"],["FINANCE","Finance"],["HR","Human Resources"],["HSE","Health, Safety and Environment"],["LOGISTICS","Logistics and Stores"],["PROJECTS","Projects and Construction"],["BUSINESS_DEVELOPMENT","Business Development"]];
 const USERS = [
  ["coo","COO","Goksel Korkut",["OPERATIONS","PROJECTS","LOGISTICS","HR","PROCUREMENT"]],
  ["cfo","CFO","Funke Adeyemi",["FINANCE"]],
@@ -20,6 +20,9 @@ const USERS = [
  ["store2","LOGISTICS_STOREKEEPER","Yemi Ade",["LOGISTICS"]],
  ["site","GENERAL_SITE_STAFF","Musa Danladi",["PROJECTS","LOGISTICS"]],
  ["board","BOARD_EXECUTIVE","Board Member",[]],
+ ["secsup","SECURITY_SUPERVISOR","Danjuma Bako",["SECURITY"]],
+ ["guard","SECURITY_GUARD","Sule Ahmed",["SECURITY"]],
+ ["guard2","SECURITY_GUARD","Peter Okon",["SECURITY"]],
 ];
 const target = new URL(process.env.DATABASE_URL || "postgresql://invalid");
 if (!["127.0.0.1", "localhost", "::1"].includes(target.hostname) || process.env.NODE_ENV === "production") {

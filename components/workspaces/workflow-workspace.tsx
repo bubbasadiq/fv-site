@@ -121,6 +121,19 @@ const FORMS: Record<WorkflowModule, { titleLabel: string; fields: Field[] }> = {
   HSE: {
     titleLabel: "Incident or hazard",
     fields: [
+      {
+        key: "category",
+        label: "Category",
+        type: "select",
+        required: true,
+        options: [
+          { value: "SAFETY", label: "Safety" },
+          { value: "HEALTH", label: "Health" },
+          { value: "ENVIRONMENT", label: "Environment" },
+          { value: "SECURITY", label: "Security (theft, trespass, damage, violence)" },
+          { value: "NEAR_MISS", label: "Near miss" },
+        ],
+      },
       { key: "incidentDate", label: "Incident date", type: "date", required: true },
       {
         key: "severity",
@@ -142,6 +155,9 @@ const FORMS: Record<WorkflowModule, { titleLabel: string; fields: Field[] }> = {
         required: true,
         wide: true,
       },
+      { key: "policeReport", label: "Police report number (if reported)", type: "text" },
+      { key: "estimatedLoss", label: "Estimated loss in naira (if any)", type: "number" },
+      { key: "itemsAffected", label: "Items lost or damaged (if any)", type: "textarea", wide: true },
     ],
   },
 };

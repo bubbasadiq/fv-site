@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import HistoryList from "@/components/history-list";
-import { formatNumber } from "@/lib/ui/format";
+import { formatNumber, plural } from "@/lib/ui/format";
 import VehicleDocuments from "@/components/vehicle-documents";
+import SubcontractorSummary from "@/components/subcontractor-summary";
 import DownloadLink from "@/components/download-link";
 import { ArrowLeft, ArrowUpRight, Check, Download, Pencil, Plus, Upload, X } from "lucide-react";
 import { getRegister } from "@/lib/registers/definitions";
@@ -58,6 +59,8 @@ function formatValue(field: FieldDef, entry: Pick<Entry, "data">, refLabels: Rec
       return refLabels[String(value)] ?? "Record unavailable";
     case "user":
       return refLabels[String(value)] ?? "Former member";
+    case "timestamp":
+      return new Date(String(value)).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
     case "integer":
     case "decimal":
       return formatNumber(Number(value));
@@ -231,7 +234,7 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
         <>
           <div className="module-toolbar">
             <div>
-              <h2>{entries.length} {entries.length === 1 ? def.noun : `${def.noun}s`}</h2>
+              <h2>{entries.length} {entries.length === 1 ? def.noun : plural(def.noun)}</h2>
             </div>
             <div className="filter-row">
               <DownloadLink format="xlsx" params={{ source: "register", key: def.key }} />
@@ -281,7 +284,7 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
               {shown.length === 0 && (
                 <div className="empty-state">
                   <h3>No {def.page.toLowerCase()} found</h3>
-                  <p>{entries.length === 0 ? `No ${def.noun}s have been recorded in your departments yet.` : "Try another search or status."}</p>
+                  <p>{entries.length === 0 ? `No ${plural(def.noun)} have been recorded in your departments yet.` : "Try another search or status."}</p>
                 </div>
               )}
             </div>
@@ -321,7 +324,11 @@ function useRefOptions(def: RegisterDef) {
       keys.map(async (key) => {
         try {
           const result = await readJson<{ entries: Entry[] }>(await fetch(`/api/registers/${key}`, { cache: "no-store" }));
-          return [key, result.entries.map((entry) => ({ id: entry.id, label: `${entry.reference}, ${entry.title}`, departmentId: entry.departmentId }))] as const;
+          const target = getRegister(key);
+          // Shared records (for example approved subcontractors) can be chosen from any department.
+          const shared = (entry: Entry) => Boolean(target?.sharedWhen && target.sharedWhen.statuses.includes(entry.status)
+            && (!target.sharedWhen.field || entry.data[target.sharedWhen.field.key] === target.sharedWhen.field.equals));
+          return [key, result.entries.map((entry) => ({ id: entry.id, label: `${entry.reference}, ${entry.title}`, departmentId: shared(entry) ? "*" : entry.departmentId }))] as const;
         } catch {
           return [key, "unavailable"] as const;
         }
@@ -370,6 +377,7 @@ function EntryForm({
     setError("");
     const data: Record<string, string | number> = {};
     for (const field of def.fields) {
+      if (field.system) continue;
       const raw = values[field.key]?.trim() ?? "";
       if (!raw) continue;
       data[field.key] = field.type === "integer" || field.type === "decimal" ? Number(raw) : raw;
@@ -417,7 +425,7 @@ function EntryForm({
           {def.titleLabel}
           <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={200} required />
         </label>
-        {def.fields.map((field) => (
+        {def.fields.filter((field) => !field.system).map((field) => (
           <label className={field.wide || field.type === "textarea" ? "wide" : undefined} key={field.key}>
             {field.label}{field.required ? "" : " (optional)"}
             <FieldInput
@@ -495,7 +503,7 @@ function FieldInput({
       if (refOptions === "unavailable") {
         return <select disabled><option>You cannot view these records</option></select>;
       }
-      const options = (refOptions ?? []).filter((option) => option.departmentId === departmentId);
+      const options = (refOptions ?? []).filter((option) => option.departmentId === departmentId || option.departmentId === "*");
       return (
         <select value={value} onChange={(event) => onChange(event.target.value)} required={field.required}>
           <option value="">{refOptions ? (options.length ? "Select..." : "No records in this department") : "Loading..."}</option>
@@ -599,7 +607,7 @@ function EntryDetail({
         <div><span>Department</span><strong>{entry.department.name}</strong></div>
         <div><span>Created by</span><strong>{entry.createdBy?.name || "Former user"}</strong></div>
         <div><span>Created</span><strong>{formatDate(entry.createdAt)}</strong></div>
-        {def.fields.map((field) => (
+        {def.fields.filter((field) => !field.system || entry.data[field.key] !== undefined).map((field) => (
           <div key={field.key} className={field.type === "textarea" ? "wide" : undefined}>
             <span>{field.label}</span>
             <strong>{formatValue(field, entry, refLabels)}</strong>
@@ -682,6 +690,7 @@ function EntryDetail({
       )}
 
       {def.key === "logistics.vehicles" && <VehicleDocuments vehicleRef={entry.reference} departmentId={entry.departmentId} />}
+      {def.key === "subcontract.register" && <SubcontractorSummary subcontractorId={entry.id} />}
       <HistoryList events={auditEvents} />
     </section>
   );
