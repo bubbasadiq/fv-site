@@ -13,6 +13,7 @@ import PurchaseOrdersWorkspace from "@/components/workspaces/purchase-orders-wor
 import RegisterWorkspace from "@/components/workspaces/register-workspace";
 import AdminWorkspace from "@/components/workspaces/admin-workspace";
 import AccountWorkspace from "@/components/workspaces/account-workspace";
+import InventoryWorkspace from "@/components/workspaces/inventory-workspace";
 import { registerForPage } from "@/lib/registers/definitions";
 import type { WorkflowModule } from "@/lib/validation/workflows";
 import type { ProjectWorkItemType } from "@/lib/validation/project-work";
@@ -201,6 +202,7 @@ export default function Page({ user }: { user: CurrentUser }) {
     child === "Dashboard" ||
     active === "Administration" ||
     active === "Account" ||
+    active === "Inventory & Stores" ||
     registerForPage(active, child) !== null ||
     (active === "Business Development" && child === "Leads and Contacts") ||
     (active === "Procurement" && child === "Vendor Register") ||
@@ -448,6 +450,9 @@ function Workspace({
   const workflowModule = workflowModuleForPage(module.label, child);
   if (workflowModule) {
     return <WorkflowWorkspace module={workflowModule} page={child} />;
+  }
+  if (module.label === "Inventory & Stores") {
+    return <InventoryWorkspace key={child} page={child} />;
   }
   const register = registerForPage(module.label, child);
   if (register) {
