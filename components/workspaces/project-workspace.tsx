@@ -1,5 +1,8 @@
 "use client";
 
+import RecordSide from "@/components/record-side";
+import DataView from "@/components/data-view";
+
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import HistoryList from "@/components/history-list";
 import { displayValue, humanCode } from "@/lib/ui/format";
@@ -835,7 +838,7 @@ export default function ProjectWorkWorkspace({
       {loading ? (
         <p className="upload-message" role="status">Loading project work...</p>
       ) : selectedItem ? (
-        <section className="detail-view">
+        <section className="detail-view with-side">
           <div className="detail-head">
             <div>
               <h1>{selectedItem.title}</h1>
@@ -942,34 +945,29 @@ export default function ProjectWorkWorkspace({
                 )}
               </div>
             )}
-          <HistoryList events={auditEvents} />
+          <RecordSide history={<HistoryList events={auditEvents} />} discussion={null} />
         </section>
       ) : (
-        <div className="record-grid">
-          {workItems.map((item) => (
-            <button
-              className="record-card"
-              type="button"
-              key={item.id}
-              onClick={() => void openDetail(item)}
-            >
-              <span className="badge blue">{statusLabel(item.status)}</span>
-              <strong>{item.title}</strong>
-              <span>
-                {item.assigneeName || (item.severity ? `${humanCode(item.severity)} severity` : null) || item.createdBy?.name || "Unassigned"}
-              </span>
-              <small>
-                {formatDate(item.activityDate ?? item.dueDate ?? item.createdAt)}
-              </small>
-            </button>
-          ))}
-          {workItems.length === 0 && selectedProject && (
-            <div className="empty-state">
-              <h3>No {LABELS[type].toLowerCase()} yet</h3>
-              <p>Create the first entry for {selectedProject.name}.</p>
-            </div>
-          )}
-        </div>
+        <DataView<ProjectWorkItem>
+          id={`work:${type}`}
+          rows={workItems}
+          rowKey={(item) => item.id}
+          title={(item) => item.title}
+          subtitle={(item) => item.createdBy?.name ?? ""}
+          status={(item) => item.status}
+          statusLabel={(status) => statusLabel(status as ProjectWorkItemStatus)}
+          statusOrder={["TODO", "DRAFT", "OPEN", "IN_PROGRESS", "SUBMITTED", "BLOCKED", "RESOLVED", "COMPLETED", "CLOSED", "CANCELLED"]}
+          columns={[
+            { key: "who", label: type === "TASK" ? "Assigned to" : type === "ISSUE" ? "Severity" : "Raised by", render: (item) => (type === "TASK" ? item.assigneeName : type === "ISSUE" ? (item.severity ? humanCode(item.severity) : null) : item.createdBy?.name) || <span className="muted">None</span> },
+            { key: "date", label: type === "TASK" ? "Due" : "Date", render: (item) => formatDate(item.activityDate ?? item.dueDate ?? item.createdAt) },
+          ]}
+          onOpen={(item) => void openDetail(item)}
+          searchText={(item) => `${item.title} ${item.assigneeName ?? ""} ${item.description ?? ""}`}
+          noun={LABELS[type].toLowerCase()}
+          itemLabel={type === "TASK" ? "Task" : type === "ISSUE" ? "Issue" : "Entry"}
+          cardMeta={(item) => [item.assigneeName, formatDate(item.activityDate ?? item.dueDate ?? item.createdAt)]}
+          emptyText={selectedProject ? `Create the first entry for ${selectedProject.name}.` : "Choose a project first."}
+        />
       )}
     </div>
   );

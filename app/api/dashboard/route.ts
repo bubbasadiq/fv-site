@@ -264,6 +264,19 @@ export async function GET(request: Request) {
             where: { registerKey: { in: readableRegisters.map((def) => def.key) }, departmentId: { in: departmentIds } },
             _count: { _all: true },
           });
+          // Records with an expiring licence, insurance or certificate within 30 days (or already expired).
+          const soon = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+          const expiring = new Map<string, number>();
+          for (const def of readableRegisters.filter((item) => item.expiry)) {
+            const entries = await prisma.registerEntry.findMany({
+              where: { registerKey: def.key, status: { in: def.expiry!.statuses }, departmentId: { in: departmentIds } },
+              select: { data: true },
+            });
+            expiring.set(def.key, entries.filter((entry) => {
+              const data = (entry.data ?? {}) as Record<string, unknown>;
+              return def.expiry!.fields.some((field) => typeof data[field] === "string" && (data[field] as string) <= soon);
+            }).length);
+          }
           for (const def of readableRegisters) {
             const statuses: Record<string, number> = {};
             for (const row of rows) if (row.registerKey === def.key) statuses[statusLabel(def, row.status).toUpperCase().replaceAll(" ", "_")] = row._count._all;
@@ -274,8 +287,8 @@ export async function GET(request: Request) {
               key: `reg:${def.key}`,
               label: def.page,
               total: Object.values(raw).reduce((total, count) => total + count, 0),
-              attention: attentionCount(raw, open),
-              attentionLabel: "open",
+              attention: expiring.has(def.key) ? expiring.get(def.key)! : attentionCount(raw, open),
+              attentionLabel: expiring.has(def.key) ? "expiring within 30 days" : "open",
               statuses,
               module: def.module,
               page: def.page,

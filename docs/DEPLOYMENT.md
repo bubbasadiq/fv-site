@@ -54,7 +54,7 @@ After=network.target
 
 [Service]
 User=fvsite
-WorkingDirectory=/opt/fv-site
+WorkingDirectory=/opt/fv-site/app
 EnvironmentFile=/etc/fv-site/env
 ExecStart=/usr/bin/env corepack pnpm start --hostname 127.0.0.1 --port 3000
 Restart=always
@@ -120,13 +120,21 @@ Copy `/var/backups/fv-site` off the machine (for example to Nobus object storage
 
 ## 8. Releasing an update
 
-```
-git pull
-corepack pnpm install --frozen-lockfile
-corepack pnpm db:migrate
-corepack pnpm build
+The app is checked out in `/opt/fv-site/app` and runs as the `fvsite` user. Migrations and builds need the settings in `/etc/fv-site/env`, so load them first. Save this once as `/usr/local/bin/fv-update`:
+
+```bash
+sudo tee /usr/local/bin/fv-update >/dev/null <<'SCRIPT'
+#!/bin/bash
+set -e
+sudo -u fvsite -H bash -c 'set -e; cd /opt/fv-site/app; set -a; . /etc/fv-site/env; set +a; git checkout main; git pull --ff-only; corepack pnpm install --frozen-lockfile; corepack pnpm db:migrate; corepack pnpm build'
 sudo systemctl restart fv-site
+sleep 5
+curl -s localhost:3000/api/health; echo
+SCRIPT
+sudo chmod +x /usr/local/bin/fv-update
 ```
+
+After merging a pull request into `main`, log in to the server and run `fv-update`. It stops at the first failing step and leaves the running app untouched until the restart. Success ends with `{"status":"ok",...}`.
 
 Before merging a release that changes `prisma/schema.prisma`, run `pnpm db:check` against a scratch PostgreSQL server to prove the migrations and the schema agree.
 

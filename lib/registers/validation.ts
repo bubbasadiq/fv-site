@@ -89,6 +89,8 @@ function parseField(field: FieldDef, raw: unknown): Result<string | number | nul
       if (typeof raw !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(raw)) return fail("must be a valid person.");
       return { ok: true, value: raw };
     }
+    case "timestamp":
+      return fail("is set by the system.");
     case "ref": {
       if (typeof raw !== "string" || !UUID_PATTERN.test(raw)) return fail("must reference a valid record.");
       return { ok: true, value: raw.toLowerCase() };
@@ -107,12 +109,13 @@ export function parseEntryInput(def: RegisterDef, title: unknown, data: unknown)
     return { ok: false, error: `${def.titleLabel} must be between 1 and 200 characters.` };
   }
   if (!isObject(data)) return { ok: false, error: "Record details are required." };
-  const allowed = new Set(def.fields.map((field) => field.key));
+  const allowed = new Set(def.fields.filter((field) => !field.system).map((field) => field.key));
   const unknown = Object.keys(data).find((key) => !allowed.has(key));
   if (unknown) return { ok: false, error: `Unsupported field: ${unknown}.` };
 
   const parsed: Record<string, string | number> = {};
   for (const field of def.fields) {
+    if (field.system) continue;
     const result = parseField(field, data[field.key]);
     if (!result.ok) return result;
     if (result.value !== null) parsed[field.key] = result.value;
@@ -129,4 +132,15 @@ export function refFields(def: RegisterDef): FieldDef[] {
 export function generateReference(prefix: string, randomPart: string): string {
   const stamp = new Date().toISOString().slice(2, 7).replace("-", "");
   return `${prefix}-${stamp}-${randomPart.slice(0, 8).toUpperCase()}`;
+}
+
+/** System-set values on an existing record, carried over when the record is edited. */
+export function systemValues(def: RegisterDef, data: unknown): Record<string, string | number> {
+  const kept: Record<string, string | number> = {};
+  if (!isObject(data)) return kept;
+  for (const field of def.fields) {
+    const value = data[field.key];
+    if (field.system && (typeof value === "string" || typeof value === "number")) kept[field.key] = value;
+  }
+  return kept;
 }

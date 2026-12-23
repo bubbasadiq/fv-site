@@ -1,5 +1,8 @@
 "use client";
 
+import RecordSide from "@/components/record-side";
+import DataView from "@/components/data-view";
+
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import HistoryList from "@/components/history-list";
 import DownloadLink from "@/components/download-link";
@@ -121,9 +124,29 @@ export default function SuppliersWorkspace() {
       <p>Provide at least an email address or phone number.</p>
       <div className="form-actions"><button type="button" className="secondary-button" disabled={saving} onClick={() => setMode(null)}>Cancel</button><button type="submit" className="primary-button" disabled={saving || !departmentId}>{saving ? "Saving..." : "Save supplier"}</button></div>
     </form>}
-    {loading ? <p role="status">Loading suppliers...</p> : selected && !mode ? <section className="detail-view">
+    {loading ? <p role="status">Loading suppliers...</p> : selected && !mode ? <section className="detail-view with-side">
       <div className="detail-columns"><div><span>Department</span><strong>{selected.department.name}</strong></div><div><span>Status</span><strong>{selected.active ? "Active" : "Inactive"}</strong></div><div><span>Contact</span><strong>{selected.contactName || "Not recorded"}</strong></div><div><span>Email</span><strong>{selected.contactEmail || "Not recorded"}</strong></div><div><span>Phone</span><strong>{selected.contactPhone || "Not recorded"}</strong></div><div><span>Notes</span><strong>{selected.notes || "Not recorded"}</strong></div></div>
-      <HistoryList events={history} />
-    </section> : !mode && <div className="record-grid">{list.map((item) => <button type="button" className="record-card" key={item.id} onClick={() => void loadDetail(item.id).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Supplier could not be loaded."))}><span className={`badge ${item.active ? "green" : "orange"}`}>{item.active ? "Active" : "Inactive"}</span><h3>{item.name}</h3><p>{item.contactName || "No contact recorded"}</p><small>{item.contactEmail || item.contactPhone || "No email or phone"}</small><span className="record-id">{item.department.name}</span><ArrowUpRight /></button>)}{list.length === 0 && <div className="empty-state"><h3>No suppliers yet</h3><p>Suppliers added to the vendor register appear here.</p></div>}</div>}
+      <RecordSide history={<HistoryList events={history} />} discussion={null} />
+    </section> : !mode && <DataView<Supplier>
+      id="suppliers"
+      rows={list}
+      rowKey={(item) => item.id}
+      title={(item) => item.name}
+      subtitle={(item) => item.contactName || "No contact recorded"}
+      status={(item) => (item.active ? "ACTIVE" : "INACTIVE")}
+      statusLabel={(status) => (status === "ACTIVE" ? "Active" : "Inactive")}
+      statusOrder={["ACTIVE", "INACTIVE"]}
+      columns={[
+        { key: "email", label: "Email", render: (item) => item.contactEmail || <span className="muted">None</span> },
+        { key: "phone", label: "Phone", render: (item) => item.contactPhone || <span className="muted">None</span> },
+        { key: "department", label: "Department", render: (item) => item.department.name },
+      ]}
+      onOpen={(item) => void loadDetail(item.id).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Supplier could not be loaded."))}
+      searchText={(item) => `${item.name} ${item.contactName ?? ""} ${item.contactEmail ?? ""} ${item.contactPhone ?? ""}`}
+      noun="suppliers"
+      itemLabel="Supplier"
+      cardMeta={(item) => [item.contactPhone, item.department.name]}
+      emptyText="Suppliers added to the vendor register appear here."
+    />}
   </div>;
 }

@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 export type CreatableKind = { module: string; page: string; label: string; allowed: boolean; reason: string | null };
 export type Me = {
   user: { id: string; name: string };
+  roles?: string[];
   departments: { id: string; name: string }[];
   permissions: string[];
   creatable: CreatableKind[];

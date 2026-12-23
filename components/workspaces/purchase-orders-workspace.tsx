@@ -1,5 +1,10 @@
 "use client";
 
+import RecordSide from "@/components/record-side";
+import DataView, { money } from "@/components/data-view";
+
+import { statusTone } from "@/lib/ui/status";
+
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import HistoryList from "@/components/history-list";
@@ -222,7 +227,7 @@ export default function PurchaseOrdersWorkspace() {
       </div>{lines.length > 1 && <button type="button" onClick={() => setLines((current) => current.filter((_, n) => n !== index))}>Remove line</button>}</fieldset>)}
       <div className="form-actions"><button type="button" className="secondary-button" disabled={lines.length >= 100} onClick={() => setLines((current) => [...current, emptyLine()])}>Add line</button><button type="button" className="secondary-button" disabled={saving} onClick={() => setCreating(false)}>Cancel</button><button type="submit" className="primary-button" disabled={saving}>{saving ? "Saving..." : "Create order"}</button></div>
     </form>}
-    {loading ? <p role="status">Loading orders...</p> : selected ? <section className="detail-view"><div className="detail-head"><div><h1>{selected.reference}</h1><p className="detail-summary">{selected.supplier.name}</p></div><div className="detail-head-actions"><DownloadLink format="docx" params={{ source: "purchase-order", id: selected.id }} /><span className={`badge ${selected.status === "APPROVED" ? "green" : selected.status === "SUBMITTED" ? "blue" : selected.status === "REJECTED" || selected.status === "CANCELLED" ? "orange" : "purple"}`}>{humanCode(selected.status)}</span></div></div><div className="detail-columns"><div><span>Department</span><strong>{selected.department.name}</strong></div><div><span>Supplier</span><strong>{selected.supplier.name}</strong></div><div><span>Requisition</span><strong>{selected.requisition.reference}</strong></div><div><span>Requisition estimate</span><strong>{formatMoney(selected.requisition.amount, selected.requisition.currency)}</strong></div><div><span>Variance justification</span><strong>{selected.varianceReason || "Not recorded"}</strong></div><div><span>Terms</span><strong>{selected.terms}</strong></div></div>
+    {loading ? <p role="status">Loading orders...</p> : selected ? <section className="detail-view with-side"><div className="detail-head"><div><h1>{selected.reference}</h1><p className="detail-summary">{selected.supplier.name}</p></div><div className="detail-head-actions"><DownloadLink format="docx" params={{ source: "purchase-order", id: selected.id }} /><span className={`badge ${statusTone(selected.status)}`}>{humanCode(selected.status)}</span></div></div><div className="detail-columns"><div><span>Department</span><strong>{selected.department.name}</strong></div><div><span>Supplier</span><strong>{selected.supplier.name}</strong></div><div><span>Requisition</span><strong>{selected.requisition.reference}</strong></div><div><span>Requisition estimate</span><strong>{formatMoney(selected.requisition.amount, selected.requisition.currency)}</strong></div><div><span>Variance justification</span><strong>{selected.varianceReason || "Not recorded"}</strong></div><div><span>Terms</span><strong>{selected.terms}</strong></div></div>
       <div className="table-wrap"><table className="data-table"><thead><tr><th>Item</th><th>Unit</th><th className="num">Ordered</th><th className="num">Accepted</th><th className="num">Outstanding</th><th className="num">Unit price</th><th className="num">Amount</th></tr></thead><tbody>{selected.lines.map((line) => { const accepted = receipts.filter((receipt) => !receipt.reversedAt).flatMap((receipt) => receipt.lines).filter((item) => item.orderLineId === line.id).reduce((sum, item) => sum + item.accepted, 0); return <tr key={line.id}><td>{line.description}</td><td>{line.unit}</td><td className="num">{line.quantity}</td><td className="num">{accepted}</td><td className="num">{line.quantity - accepted}</td><td className="num">{formatMoney(line.unitPrice)}</td><td className="num">{formatMoney(Number(line.unitPrice) * line.quantity)}</td></tr>; })}</tbody><tfoot><tr><td colSpan={6}>Total</td><td className="num">{formatMoney(selected.lines.reduce((sum, line) => sum + Number(line.unitPrice) * line.quantity, 0), selected.currency)}</td></tr></tfoot></table></div>
       <div className="workflow-panel"><h3>Supplier deliveries</h3>
         {deliveries.length === 0 && <p>No deliveries recorded.</p>}
@@ -247,7 +252,31 @@ export default function PurchaseOrdersWorkspace() {
       {selected.status === "SUBMITTED" && canApprove && <label>Decision note (optional)<textarea maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} /></label>}
       <div className="form-actions">{(["SUBMITTED", "APPROVED", "REJECTED", "CANCELLED"] as const).filter((status) => canTransitionOrder(selected.status, status) && ((status === "APPROVED" || status === "REJECTED") ? canApprove : canManage)).map((status) => <button type="button" className={status === "APPROVED" || status === "SUBMITTED" ? "primary-button" : "secondary-button"} disabled={saving} key={status} onClick={() => void transition(status)}>{ORDER_ACTIONS[status]}</button>)}</div>
       {selected.status === "APPROVED" && <SupplierInvoicesPanel key={selected.id} orderId={selected.id} currency={selected.currency} lines={selected.lines} invoices={invoices} canManage={canManage} canApprove={canApprove} newKey={newRequestKey} refresh={() => loadDetail(selected.id)} />}
-      <HistoryList events={history} />
-    </section> : !creating && <div className="record-grid">{orders.map((order) => <button type="button" className="record-card" key={order.id} onClick={() => void loadDetail(order.id).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Order could not be loaded."))}><span className={`badge ${order.status === "APPROVED" ? "green" : order.status === "SUBMITTED" ? "blue" : order.status === "REJECTED" || order.status === "CANCELLED" ? "orange" : "purple"}`}>{humanCode(order.status)}</span><h3>{order.supplier.name}</h3><p>{formatMoney(order.lines.reduce((sum, line) => sum + Number(line.unitPrice) * line.quantity, 0), order.currency)}</p><small>Requisition {order.requisition.reference}</small><span className="record-id">{order.reference}, {order.department.name}</span><ArrowUpRight /></button>)}{orders.length === 0 && <div className="empty-state"><h3>No purchase orders yet</h3><p>Orders raised from approved purchase requests appear here.</p></div>}</div>}
+      <RecordSide history={<HistoryList events={history} />} discussion={{ type: "PURCHASE_ORDER", id: selected.id }} />
+    </section> : !creating && <DataView<Order>
+      id="purchase-orders"
+      rows={orders}
+      rowKey={(order) => order.id}
+      title={(order) => `Order to ${order.supplier.name}`}
+      subtitle={(order) => order.reference}
+      status={(order) => order.status}
+      statusLabel={(status) => (status === "SUBMITTED" ? "Needs approval" : humanCode(status))}
+      statusOrder={["DRAFT", "SUBMITTED", "APPROVED", "REJECTED", "CANCELLED"]}
+      columns={[
+        { key: "supplier", label: "Supplier", render: (order) => order.supplier.name },
+        { key: "requisition", label: "Request", render: (order) => order.requisition.reference },
+        { key: "department", label: "Department", render: (order) => order.department.name },
+        { key: "amount", label: "Amount", num: true, render: (order) => money(order.lines.reduce((sum, line) => sum + Number(line.unitPrice) * line.quantity, 0), order.currency) },
+      ]}
+      onOpen={(order) => void loadDetail(order.id).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Order could not be loaded."))}
+      searchText={(order) => `${order.reference} ${order.supplier.name} ${order.requisition.reference} ${order.department.name}`}
+      noun="purchase orders"
+      itemLabel="Order"
+      amount={(order) => order.lines.reduce((sum, line) => sum + Number(line.unitPrice) * line.quantity, 0)}
+      currency={orders[0]?.currency ?? "NGN"}
+      cardMeta={(order) => [order.supplier.name, order.department.name]}
+      views={[{ label: "Waiting for approval", filter: (order) => order.status === "SUBMITTED" }, { label: "Approved", filter: (order) => order.status === "APPROVED" }]}
+      emptyText="Orders raised from approved purchase requests appear here."
+    />}
   </div>;
 }

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { postRecordEvent } from "@/lib/messages/service";
+import { humanCode } from "@/lib/ui/format";
 import { auth } from "@/lib/auth";
 import {
   getScopedDepartmentIds,
@@ -234,6 +236,7 @@ export async function PATCH(request: Request, context: RouteContext) {
           changes,
         },
       });
+      if (existing.status !== updated.status) await postRecordEvent(tx, "PROJECT", updated.id, `${session.user.name} changed the status to ${humanCode(updated.status).toLowerCase()}`);
 
       return updated;
     });

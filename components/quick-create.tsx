@@ -7,7 +7,7 @@ import { requestCreate } from "@/lib/ui/intents";
 
 const MODULE_ORDER = [
   "Operations", "Business Development", "Projects & Construction", "Procurement", "Finance & Approvals",
-  "Inventory & Stores", "HR", "Logistics & Assets", "HSE & Incidents", "Documents & Forms",
+  "Inventory & Stores", "HR", "Logistics & Assets", "Security", "HSE & Incidents", "Documents & Forms",
 ];
 const rank = (module: string) => {
   const index = MODULE_ORDER.indexOf(module);

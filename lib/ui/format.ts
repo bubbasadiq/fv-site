@@ -55,3 +55,10 @@ export function humanSentence(text: string): string {
     .replace(/\b(\d{4}-\d{2}-\d{2})(?:T[\d:.]+Z)?\b/g, (match) => formatDay(match));
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
 }
+
+/** "gate entry" becomes "gate entries", "guard" becomes "guards". */
+export function plural(noun: string): string {
+  if (/[^aeiou]y$/i.test(noun)) return `${noun.slice(0, -1)}ies`;
+  if (/(s|x|ch|sh)$/i.test(noun)) return `${noun}es`;
+  return `${noun}s`;
+}

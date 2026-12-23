@@ -21,20 +21,13 @@ export default function GlobalSearch({ go }: { go: (module: string, page?: strin
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable);
-      if (event.key === "/" && !typing) {
+      if ((event.key === "/" && !typing) || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k")) {
         event.preventDefault();
-        input.current?.focus();
+        setOpen(true);
       }
     };
-    const onClick = (event: MouseEvent) => {
-      if (box.current && !box.current.contains(event.target as Node)) setOpen(false);
-    };
     window.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onClick);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onClick);
-    };
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   useEffect(() => {
@@ -64,10 +57,13 @@ export default function GlobalSearch({ go }: { go: (module: string, page?: strin
     };
   }, [query]);
 
+  useEffect(() => {
+    if (open) window.setTimeout(() => input.current?.focus(), 0);
+  }, [open]);
+
   function choose(hit: Hit) {
     setOpen(false);
     setQuery("");
-    input.current?.blur();
     requestOpen(hit.page, hit.id);
     go(hit.module, hit.page);
   }
@@ -75,7 +71,6 @@ export default function GlobalSearch({ go }: { go: (module: string, page?: strin
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Escape") {
       setOpen(false);
-      input.current?.blur();
     } else if (event.key === "ArrowDown") {
       event.preventDefault();
       setOpen(true);
@@ -89,47 +84,57 @@ export default function GlobalSearch({ go }: { go: (module: string, page?: strin
     }
   }
 
-  const showPanel = open && query.trim().length >= 2;
+  const typed = query.trim().length >= 2;
   return (
-    <div className="global-search" ref={box}>
-      <label className="search-box">
+    <>
+      <button type="button" className="search-trigger" onClick={() => setOpen(true)} aria-label="Search records" title="Search records (Ctrl K)">
         <Search aria-hidden="true" />
-        <input
-          ref={input}
-          value={query}
-          onChange={(event) => { setQuery(event.target.value); setOpen(true); }}
-          onFocus={() => setOpen(true)}
-          onKeyDown={onKeyDown}
-          placeholder="Search records"
-          aria-label="Search records"
-          role="combobox"
-          aria-expanded={showPanel}
-          aria-controls="global-search-results"
-          autoComplete="off"
-        />
-        <kbd>/</kbd>
-      </label>
-      {showPanel && (
-        <div className="search-panel" id="global-search-results" role="listbox">
-          {state === "loading" && hits.length === 0 && <p className="search-note">Searching...</p>}
-          {state === "error" && <p className="search-note">Search is not working right now. Try again.</p>}
-          {state === "done" && hits.length === 0 && <p className="search-note">No records match "{query.trim()}".</p>}
-          {hits.map((hit, index) => (
-            <button
-              key={`${hit.page}-${hit.id}`}
-              type="button"
-              role="option"
-              aria-selected={index === active}
-              className={index === active ? "search-hit active" : "search-hit"}
-              onMouseEnter={() => setActive(index)}
-              onClick={() => choose(hit)}
-            >
-              <strong>{hit.title}</strong>
-              <small>{hit.reference}, {hit.page}, {hit.status}</small>
-            </button>
-          ))}
+        <span>Search</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      {open && (
+        <div className="palette-backdrop" ref={box} onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+          <div className="palette" role="dialog" aria-modal="true" aria-label="Search records">
+            <label className="palette-input">
+              <Search aria-hidden="true" />
+              <input
+                ref={input}
+                autoFocus
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={onKeyDown}
+                placeholder="Search orders, requests, suppliers, people, projects"
+                aria-label="Search records"
+                role="combobox"
+                aria-expanded={typed}
+                aria-controls="global-search-results"
+                autoComplete="off"
+              />
+            </label>
+            {typed && (
+              <div className="palette-results" id="global-search-results" role="listbox">
+                {state === "loading" && hits.length === 0 && <p className="search-note">Searching...</p>}
+                {state === "error" && <p className="search-note">Search is not working right now. Try again.</p>}
+                {state === "done" && hits.length === 0 && <p className="search-note">No records match "{query.trim()}".</p>}
+                {hits.map((hit, index) => (
+                  <button
+                    key={`${hit.page}-${hit.id}`}
+                    type="button"
+                    role="option"
+                    aria-selected={index === active}
+                    className={index === active ? "search-hit active" : "search-hit"}
+                    onMouseEnter={() => setActive(index)}
+                    onClick={() => choose(hit)}
+                  >
+                    <strong>{hit.title}</strong>
+                    <small>{hit.reference}, {hit.page}, {hit.status}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

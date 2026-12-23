@@ -461,6 +461,9 @@ model User {
   approvedMaterialRequests MaterialRequest[] @relation("MaterialRequestApprover")
   createdStockCounts StockCount[] @relation("StockCountCreator")
   postedStockCounts StockCount[] @relation("StockCountPoster")
+  conversationsCreated Conversation[] @relation("ConversationCreator")
+  conversationMemberships ConversationMember[] @relation("ConversationMemberUser")
+  messagesWritten  Message[]           @relation("MessageAuthor")
 
   @@unique([email])
   @@map("user")
@@ -796,4 +799,73 @@ model StockCountLine {
 
   @@unique([countId, itemId])
   @@index([itemId])
+}
+
+enum ConversationKind {
+  CHANNEL
+  DIRECT
+  RECORD
+}
+
+enum ConversationMemberStatus {
+  ACTIVE
+  REQUESTED
+}
+
+/// A channel, a direct conversation, or the discussion on one record.
+/// Private channels, direct conversations and record discussions are readable
+/// by their active members only. No role reads them without being a member.
+model Conversation {
+  id              String             @id @default(uuid()) @db.Uuid
+  kind            ConversationKind
+  name            String?            @unique @db.VarChar(60)
+  isPrivate       Boolean            @default(false)
+  directKey       String?            @unique @db.VarChar(400)
+  recordType      String?            @db.VarChar(40)
+  recordId        String?            @db.Uuid
+  title           String?            @db.VarChar(200)
+  createdByUserId String
+  createdBy       User               @relation("ConversationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  lastMessageAt   DateTime?          @db.Timestamptz(6)
+  createdAt       DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime           @updatedAt @db.Timestamptz(6)
+  members         ConversationMember[]
+  messages        Message[]
+
+  @@unique([recordType, recordId])
+  @@index([kind])
+}
+
+model ConversationMember {
+  conversationId String                   @db.Uuid
+  conversation   Conversation             @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User                     @relation("ConversationMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  status         ConversationMemberStatus @default(ACTIVE)
+  addedByUserId  String?
+  lastReadAt     DateTime?                @db.Timestamptz(6)
+  joinedAt       DateTime                 @default(now()) @db.Timestamptz(6)
+
+  @@id([conversationId, userId])
+  @@index([userId, status])
+}
+
+model Message {
+  id             String       @id @default(uuid()) @db.Uuid
+  conversationId String       @db.Uuid
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  authorUserId   String?
+  author         User?        @relation("MessageAuthor", fields: [authorUserId], references: [id], onDelete: SetNull)
+  parentId       String?      @db.Uuid
+  parent         Message?     @relation("MessageThread", fields: [parentId], references: [id], onDelete: Cascade)
+  replies        Message[]    @relation("MessageThread")
+  body           String
+  mentions       String[]     @default([])
+  recordRef      Json?
+  deletedAt      DateTime?    @db.Timestamptz(6)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(6)
+
+  @@index([conversationId, createdAt])
+  @@index([parentId])
+  @@index([mentions], type: Gin)
 }

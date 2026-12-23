@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { postRecordEvent } from "@/lib/messages/service";
+import { humanCode } from "@/lib/ui/format";
 import { auth } from "@/lib/auth";
 import {
   getScopedDepartmentIds,
@@ -305,6 +307,8 @@ export async function PATCH(request: Request, context: RouteContext) {
           },
         },
       });
+      const recordType = updated.workflowType === "PROCUREMENT_REQUEST" ? "PURCHASE_REQUEST" : updated.workflowType === "HSE_INCIDENT" ? "INCIDENT" : null;
+      if (recordType) await postRecordEvent(tx, recordType, updated.id, `${session.user.name} changed the status to ${humanCode(nextStatus).toLowerCase()}${decisionNote ? `: ${decisionNote}` : ""}`);
       return updated;
     });
 

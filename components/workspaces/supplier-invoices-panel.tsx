@@ -28,7 +28,7 @@ const STATUS_LABELS: Record<InvoiceStatus, string> = {
   VERIFIED: "Verified, sent to Finance",
   REJECTED: "Rejected",
 };
-const STATUS_TONES: Record<InvoiceStatus, string> = { ON_HOLD: "orange", AWAITING_REVIEW: "blue", VERIFIED: "green", REJECTED: "orange" };
+const STATUS_TONES: Record<InvoiceStatus, string> = { ON_HOLD: "amber", AWAITING_REVIEW: "blue", VERIFIED: "green", REJECTED: "red" };
 
 export function isInvoice(value: unknown): value is Invoice {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
