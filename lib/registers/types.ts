@@ -123,9 +123,4 @@ export function optionLabel(field: FieldDef, value: string): string {
   return field.optionLabels?.[value] ?? humanize(value);
 }
 
-export function statusTone(status: string): string {
-  if (/(APPROVED|COMPLETED|ACTIVE|CURRENT|WON|AWARDED|ACCEPTED|DELIVERED|CLOSED|FULFILLED|SHORTLISTED|REVIEWED)/.test(status)) return "green";
-  if (/(REJECTED|CANCELLED|LOST|NOT_AWARDED|DECLINED|WITHDRAWN|EXITED|DISPOSED|RETIRED|ARCHIVED|SUPERSEDED|INACTIVE|EXPIRED|SUSPENDED|OUT_OF_SERVICE)/.test(status)) return "orange";
-  if (/(SUBMITTED|IN_REVIEW|UNDER_EVALUATION|IN_PROGRESS|PURSUING|SENT|SCHEDULED|FOLLOW_UP|ON_LEAVE)/.test(status)) return "blue";
-  return "purple";
-}
+export { statusTone } from "@/lib/ui/status";

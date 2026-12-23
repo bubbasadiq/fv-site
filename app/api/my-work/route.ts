@@ -20,6 +20,9 @@ type WorkItem = {
   department: string;
   due: string | null;
   recordId: string | null;
+  since?: string | null;
+  amount?: string | null;
+  currency?: string | null;
 };
 
 const WORKFLOW_PAGES: Record<string, [string, string]> = {
@@ -65,11 +68,13 @@ export async function GET(request: Request) {
       if (canApprove && approvalStatuses.length && departmentIds.length) {
         const waiting = await prisma.registerEntry.findMany({
           where: { registerKey: def.key, status: { in: approvalStatuses }, departmentId: { in: departmentIds }, ...notMine },
-          select: { id: true, reference: true, title: true, status: true, department: { select: { name: true } } },
+          select: { id: true, reference: true, title: true, status: true, data: true, createdAt: true, department: { select: { name: true } } },
           take: 100,
         });
         for (const entry of waiting) {
-          items.push({ kind: "approval", module: def.module, page: def.page, reference: entry.reference, title: entry.title, status: statusLabel(def, entry.status), department: entry.department.name, due: null, recordId: entry.id });
+          const data = entry.data as Record<string, unknown>;
+          const money = ["amountClaimed", "amount", "estimatedCost", "contractValue"].map((key) => data[key]).find((value) => typeof value === "number" || (typeof value === "string" && value !== "" && !Number.isNaN(Number(value))));
+          items.push({ kind: "approval", module: def.module, page: def.page, reference: entry.reference, title: entry.title, status: statusLabel(def, entry.status), department: entry.department.name, due: null, recordId: entry.id, since: entry.createdAt.toISOString(), amount: money === undefined ? null : String(money), currency: "NGN" });
         }
       }
     }
@@ -87,10 +92,10 @@ export async function GET(request: Request) {
     if (departmentIds.length && permissions.has("inventory.approve")) {
       const requests = await prisma.materialRequest.findMany({
         where: { status: "SUBMITTED", departmentId: { in: departmentIds }, ...notMine },
-        select: { id: true, reference: true, project: true, requiredBy: true, department: { select: { name: true } } },
+        select: { id: true, reference: true, project: true, requiredBy: true, createdAt: true, department: { select: { name: true } } },
         take: 100,
       });
-      for (const item of requests) items.push({ kind: "approval", module: "Inventory & Stores", page: "Material Requests", reference: item.reference, title: item.project, status: "Submitted", department: item.department.name, due: day(item.requiredBy), recordId: item.id });
+      for (const item of requests) items.push({ kind: "approval", module: "Inventory & Stores", page: "Material Requests", reference: item.reference, title: item.project, status: "Submitted", department: item.department.name, due: day(item.requiredBy), recordId: item.id, since: item.createdAt.toISOString() });
       const counts = await prisma.stockCount.findMany({
         where: { status: "SUBMITTED", departmentId: { in: departmentIds }, ...notMine },
         select: { id: true, reference: true, location: { select: { name: true } }, department: { select: { name: true } } },
@@ -112,21 +117,24 @@ export async function GET(request: Request) {
       if (!config.approvePermission || !permissions.has(config.approvePermission) || !departmentIds.length) continue;
       const waiting = await prisma.departmentWorkflow.findMany({
         where: { workflowType: config.type, status: "SUBMITTED", departmentId: { in: departmentIds }, ...notMine },
-        select: { id: true, reference: true, title: true, dueDate: true, department: { select: { name: true } } },
+        select: { id: true, reference: true, title: true, dueDate: true, amount: true, currency: true, createdAt: true, department: { select: { name: true } } },
         take: 100,
       });
       const [module, page] = WORKFLOW_PAGES[key] ?? ["Operations", "Dashboard"];
-      for (const item of waiting) items.push({ kind: "approval", module, page, reference: item.reference, title: item.title, status: "Submitted", department: item.department.name, due: day(item.dueDate), recordId: null });
+      for (const item of waiting) items.push({ kind: "approval", module, page, reference: item.reference, title: item.title, status: "Submitted", department: item.department.name, due: day(item.dueDate), recordId: item.id, since: item.createdAt.toISOString(), amount: item.amount?.toString() ?? null, currency: item.currency });
     }
 
     // Procurement approvals.
     if (departmentIds.length && permissions.has("procurement.approve")) {
       const orders = await prisma.purchaseOrder.findMany({
         where: { status: "SUBMITTED", departmentId: { in: departmentIds }, ...notMine },
-        select: { reference: true, supplier: { select: { name: true } }, department: { select: { name: true } } },
+        select: { id: true, reference: true, currency: true, createdAt: true, supplier: { select: { name: true } }, department: { select: { name: true } }, lines: { select: { quantity: true, unitPrice: true } } },
         take: 100,
       });
-      for (const item of orders) items.push({ kind: "approval", module: "Procurement", page: "Purchase Orders", reference: item.reference, title: `Purchase order to ${item.supplier.name}`, status: "Submitted", department: item.department.name, due: null, recordId: null });
+      for (const item of orders) {
+        const total = item.lines.reduce((sum, line) => sum + Number(line.unitPrice) * Number(line.quantity), 0);
+        items.push({ kind: "approval", module: "Procurement", page: "Purchase Orders", reference: item.reference, title: `Purchase order to ${item.supplier.name}`, status: "Submitted", department: item.department.name, due: null, recordId: item.id, since: item.createdAt.toISOString(), amount: String(total), currency: item.currency });
+      }
       const invoices = await prisma.supplierInvoice.findMany({
         where: { status: "AWAITING_REVIEW", purchaseOrder: { departmentId: { in: departmentIds } }, ...notMine },
         select: { invoiceNumber: true, purchaseOrder: { select: { reference: true, department: { select: { name: true } } } } },

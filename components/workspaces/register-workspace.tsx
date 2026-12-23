@@ -1,5 +1,8 @@
 "use client";
 
+import RecordSide from "@/components/record-side";
+import DataView, { type Column } from "@/components/data-view";
+
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import HistoryList from "@/components/history-list";
 import { formatNumber, plural } from "@/lib/ui/format";
@@ -84,8 +87,6 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
   const [createReason, setCreateReason] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
-  const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
   const [mode, setMode] = useState<"list" | "create" | "detail" | "edit">("list");
   const [selected, setSelected] = useState<Entry | null>(null);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
@@ -113,8 +114,6 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
     setMode("list");
     setSelected(null);
     setMessage("");
-    setQuery("");
-    setStatusFilter("ALL");
     void load();
   }, [load]);
 
@@ -145,17 +144,6 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
     open: (id) => void openDetail(id),
   });
 
-  const shown = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return entries.filter((entry) => {
-      if (statusFilter !== "ALL" && entry.status !== statusFilter) return false;
-      if (!needle) return true;
-      const haystack = [entry.reference, entry.title, entry.department.name, ...def.fields.map((field) => formatValue(field, entry, refLabels))]
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(needle);
-    });
-  }, [entries, statusFilter, query, def.fields, refLabels]);
 
   const counts = useMemo(() => {
     const result: Record<string, number> = {};
@@ -230,67 +218,38 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
         />
       )}
 
-      {mode === "list" && (
-        <>
-          <div className="module-toolbar">
-            <div>
-              <h2>{entries.length} {entries.length === 1 ? def.noun : plural(def.noun)}</h2>
-            </div>
-            <div className="filter-row">
-              <DownloadLink format="xlsx" params={{ source: "register", key: def.key }} />
-              <label className="filter-select">
-                Search
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`Search ${def.page.toLowerCase()}`} />
-              </label>
-              <label className="filter-select">
-                Status
-                <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-                  <option value="ALL">All statuses</option>
-                  {def.statuses.map((status) => (
-                    <option key={status} value={status}>{statusLabel(def, status)}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </div>
-          {loading ? (
-            <p className="upload-message" role="status">Loading {def.page.toLowerCase()}...</p>
-          ) : (
-            <div className="record-grid">
-              {shown.map((entry) => (
-                <button className="record-card" key={entry.id} onClick={() => void openDetail(entry.id)}>
-                  <span className="record-id">{entry.reference}, {entry.department.name}</span>
-                  <span className={`badge ${statusTone(entry.status)}`}>{statusLabel(def, entry.status)}</span>
-                  <h3>{entry.title}</h3>
-                  <p>
-                    {def.summary
-                      .map((key) => def.fields.find((field) => field.key === key))
-                      .filter((field): field is FieldDef => Boolean(field) && entry.data[field!.key] !== undefined)
-                      .slice(0, 2)
-                      .map((field) => formatValue(field, entry, refLabels))
-                      .join(", ") || "No details recorded"}
-                  </p>
-                  <small>
-                    {def.summary
-                      .slice(2)
-                      .map((key) => def.fields.find((field) => field.key === key))
-                      .filter((field): field is FieldDef => Boolean(field) && entry.data[field!.key] !== undefined)
-                      .map((field) => `${field.label}: ${formatValue(field, entry, refLabels)}`)
-                      .join(", ") || `Updated ${formatDate(entry.updatedAt)}`}
-                  </small>
-                  <ArrowUpRight />
-                </button>
-              ))}
-              {shown.length === 0 && (
-                <div className="empty-state">
-                  <h3>No {def.page.toLowerCase()} found</h3>
-                  <p>{entries.length === 0 ? `No ${plural(def.noun)} have been recorded in your departments yet.` : "Try another search or status."}</p>
-                </div>
-              )}
-            </div>
-          )}
-        </>
-      )}
+      {mode === "list" && (() => {
+        const summaryFields = def.summary.map((key) => def.fields.find((field) => field.key === key)).filter((field): field is FieldDef => Boolean(field));
+        const moneyField = summaryFields.find((field) => field.type === "money") ?? def.fields.find((field) => field.type === "money" && !field.system);
+        const shownFields = summaryFields.filter((field) => field !== moneyField).slice(0, 3);
+        const columns: Column<Entry>[] = [
+          ...shownFields.map((field) => ({ key: field.key, label: field.label, render: (entry: Entry) => entry.data[field.key] === undefined || entry.data[field.key] === "" ? <span className="muted">None</span> : formatValue(field, entry, refLabels) })),
+          { key: "department", label: "Department", render: (entry: Entry) => entry.department.name },
+          ...(moneyField ? [{ key: moneyField.key, label: moneyField.label, num: true, render: (entry: Entry) => entry.data[moneyField.key] === undefined || entry.data[moneyField.key] === "" ? <span className="muted">None</span> : formatValue(moneyField, entry, refLabels) }] : []),
+        ];
+        return (
+          <DataView<Entry>
+            id={def.key}
+            rows={entries}
+            rowKey={(entry) => entry.id}
+            title={(entry) => entry.title}
+            subtitle={(entry) => entry.reference}
+            status={(entry) => entry.status}
+            statusLabel={(status) => statusLabel(def, status)}
+            statusOrder={def.statuses}
+            columns={columns}
+            onOpen={(entry) => void openDetail(entry.id)}
+            searchText={(entry) => `${entry.reference} ${entry.title} ${entry.department.name} ${summaryFields.map((field) => entry.data[field.key] === undefined ? "" : formatValue(field, entry, refLabels)).join(" ")}`}
+            noun={plural(def.noun)}
+            itemLabel={humanize(def.noun)}
+            amount={moneyField ? (entry) => (entry.data[moneyField.key] === undefined || entry.data[moneyField.key] === "" ? null : Number(entry.data[moneyField.key])) : undefined}
+            cardMeta={(entry) => shownFields.slice(0, 2).map((field) => (entry.data[field.key] === undefined || entry.data[field.key] === "" ? null : formatValue(field, entry, refLabels)))}
+            tools={<DownloadLink format="xlsx" params={{ source: "register", key: def.key }} />}
+            loading={loading}
+            emptyText={`No ${plural(def.noun)} have been recorded in your departments yet.`}
+          />
+        );
+      })()}
     </div>
   );
 }
@@ -592,7 +551,7 @@ function EntryDetail({
   }
 
   return (
-    <section className="detail-view">
+    <section className="detail-view with-side">
       <div className="detail-head">
         <div>
           <h1>{entry.title}</h1>
@@ -691,7 +650,7 @@ function EntryDetail({
 
       {def.key === "logistics.vehicles" && <VehicleDocuments vehicleRef={entry.reference} departmentId={entry.departmentId} />}
       {def.key === "subcontract.register" && <SubcontractorSummary subcontractorId={entry.id} />}
-      <HistoryList events={auditEvents} />
+      <RecordSide history={<HistoryList events={auditEvents} />} discussion={def.key === "subcontract.claims" ? { type: "SUBCONTRACT_CLAIM", id: entry.id } : null} />
     </section>
   );
 }

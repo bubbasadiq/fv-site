@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { postRecordEvent } from "@/lib/messages/service";
+import { humanCode } from "@/lib/ui/format";
 import { auth } from "@/lib/auth";
 import { getUserDepartments } from "@/lib/department-access";
 import { isLeadId } from "@/lib/validation/business-leads";
@@ -89,6 +91,7 @@ export async function PATCH(request: Request, context: Context) {
       if (changed.count !== 1) throw new OrderConflict();
       const saved = await tx.purchaseOrder.findUniqueOrThrow({ where: { id }, include });
       await tx.auditEvent.create({ data: { entityType: "PurchaseOrder", entityId: id, action: approval ? "APPROVAL" : "STATUS_CHANGE", actorUserId: session.user.id, actorLabel: session.user.name, summary: `Purchase order ${saved.reference}: ${existing.status} to ${status}`, changes: { status: { from: existing.status, to: status }, ...(typeof note === "string" && note.trim() ? { decisionNote: note.trim() } : {}) } } });
+      await postRecordEvent(tx, "PURCHASE_ORDER", id, `${session.user.name} changed the status to ${humanCode(status).toLowerCase()}${typeof note === "string" && note.trim() ? `: ${note.trim()}` : ""}`);
       return saved;
     });
     return NextResponse.json({ order }, { headers });

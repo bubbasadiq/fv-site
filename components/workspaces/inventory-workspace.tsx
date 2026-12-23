@@ -1,5 +1,9 @@
 "use client";
 
+import RecordSide from "@/components/record-side";
+
+import { statusTone } from "@/lib/ui/status";
+
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import HistoryList from "@/components/history-list";
 import DownloadLink from "@/components/download-link";
@@ -45,7 +49,7 @@ const NUMBER = new Intl.NumberFormat("en-NG");
 
 const label = (value: string) => CATEGORY_LABELS[value] ?? value.charAt(0) + value.slice(1).toLowerCase().replaceAll("_", " ");
 const fmtDate = (value: string | null) => (value ? new Date(value.length === 10 ? `${value}T00:00:00Z` : value).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "Not set");
-const tone = (status: string) => (/(APPROVED|ISSUED|POSTED)/.test(status) ? "green" : /(REJECTED|CANCELLED)/.test(status) ? "orange" : /(SUBMITTED|PARTIALLY)/.test(status) ? "blue" : "purple");
+const tone = statusTone;
 
 async function readJson<T>(response: Response): Promise<T> {
   const body = await response.json().catch(() => ({}));
@@ -564,7 +568,7 @@ function RequestsPage({ data, reload, notify }: PageProps) {
 
   if (selected) {
     return (
-      <section className="detail-view">
+      <section className="detail-view with-side">
         <button className="back-link" onClick={() => setSelected(null)}><ArrowLeft /> Back to material requests</button>
         <div className="detail-head">
           <div><h2>{selected.project}</h2></div>
@@ -611,7 +615,7 @@ function RequestsPage({ data, reload, notify }: PageProps) {
             </div>
           </>
         )}
-        <HistoryList events={history} />
+        <RecordSide history={<HistoryList events={history} />} discussion={null} />
       </section>
     );
   }
@@ -755,7 +759,7 @@ function CountsPage({ data, reload, notify }: PageProps) {
       return counted !== "" && counted !== undefined && Number(counted) !== line.systemQuantity;
     }).length;
     return (
-      <section className="detail-view">
+      <section className="detail-view with-side">
         <button className="back-link" onClick={() => setSelected(null)}><ArrowLeft /> Back to stock counts</button>
         <div className="detail-head">
           <div><h2>{selected.location.name}</h2></div>
@@ -795,7 +799,7 @@ function CountsPage({ data, reload, notify }: PageProps) {
           {selected.canReturn && <button className="secondary-button" onClick={() => void act("return")}>Return for recount</button>}
           {selected.canCancel && <button className="secondary-button" onClick={() => void act("cancel")}>Cancel count</button>}
         </div>
-        <HistoryList events={history} />
+        <RecordSide history={<HistoryList events={history} />} discussion={null} />
       </section>
     );
   }

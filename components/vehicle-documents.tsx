@@ -87,7 +87,7 @@ export default function VehicleDocuments({ vehicleRef, departmentId }: { vehicle
     <div className="workflow-panel vehicle-docs">
       <div className="vehicle-docs-head">
         <h3>Compliance documents</h3>
-        {!loading && <span className={`badge ${missing ? "orange" : "green"}`}>{missing ? `${missing} missing` : "All on file"}</span>}
+        {!loading && <span className={`badge ${missing ? "red" : "green"}`}>{missing ? `${missing} missing` : "All on file"}</span>}
       </div>
       {loading ? <p className="history-empty">Loading documents...</p> : (
         <ul className="vehicle-doc-list">
@@ -110,7 +110,7 @@ export default function VehicleDocuments({ vehicleRef, departmentId }: { vehicle
                     </small>
                   )}
                 </div>
-                <span className={`badge ${has ? "green" : "orange"}`}>{has ? "On file" : "Missing"}</span>
+                <span className={`badge ${has ? "green" : "red"}`}>{has ? "On file" : "Missing"}</span>
                 <div className="vehicle-doc-actions">
                   {has && (
                     <a className="secondary-button" href={`/api/vehicle-documents/${document!.id}/download`} download>

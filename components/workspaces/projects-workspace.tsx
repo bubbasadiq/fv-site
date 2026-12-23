@@ -1,5 +1,10 @@
 "use client";
 
+import RecordSide from "@/components/record-side";
+import DataView from "@/components/data-view";
+
+import { statusTone } from "@/lib/ui/status";
+
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import HistoryList from "@/components/history-list";
 import DownloadLink from "@/components/download-link";
@@ -102,11 +107,6 @@ function shortDate(value: string | null): string {
       });
 }
 
-function statusTone(status: ProjectStatus): string {
-  if (status === "ACTIVE" || status === "COMPLETED") return "green";
-  if (status === "ON_HOLD" || status === "CANCELLED") return "orange";
-  return "blue";
-}
 
 export default function ProjectsWorkspace() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -523,7 +523,7 @@ export default function ProjectsWorkspace() {
       {loading ? (
         <p className="upload-message" role="status">Loading projects...</p>
       ) : selected ? (
-        <section className="detail-view" aria-label="Project details">
+        <section className="detail-view with-side" aria-label="Project details">
           <div className="detail-head">
             <div>
               <h1>{selected.name}</h1>
@@ -663,68 +663,33 @@ export default function ProjectsWorkspace() {
             </form>
           )}
 
-          <HistoryList events={auditEvents} heading="Project history" />
+          <RecordSide history={<HistoryList events={auditEvents} heading="Project history" />} discussion={{ type: "PROJECT", id: selected.id }} />
         </section>
       ) : (
         <>
-          <div className="module-toolbar">
-            <div>
-              <h2>{projects.length} {projects.length === 1 ? "project" : "projects"}</h2>
-            </div>
-            <div className="filter-row">
-              <DownloadLink format="xlsx" params={{ source: "projects" }} />
-              {(["ALL", ...PROJECT_STATUSES] as const).map((status) => (
-                <button
-                  className={statusFilter === status ? "filter active" : "filter"}
-                  key={status}
-                  onClick={() => setStatusFilter(status)}
-                  type="button"
-                >
-                  {status === "ALL" ? "All" : STATUS_LABELS[status]}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="record-grid">
-            {shownProjects.map((project) => (
-              <button
-                className="record-card"
-                key={project.id}
-                onClick={() => {
-                  setMessage("");
-                  void loadDetail(project.id).catch((error: unknown) =>
-                    setMessage(
-                      error instanceof Error
-                        ? error.message
-                        : "Project details could not be loaded.",
-                    ),
-                  );
-                }}
-                type="button"
-              >
-                <span className="record-id">{project.code}, {project.department.name}</span>
-                <span className={`badge ${statusTone(project.status)}`}>
-                  {STATUS_LABELS[project.status]}
-                </span>
-                <h3>{project.name}</h3>
-                <p>{project.clientName || project.siteLocation || "Project details not yet entered"}</p>
-                <small>
-                  {shortDate(project.plannedStart)} – {shortDate(project.plannedEnd)}
-                </small>
-                <ArrowUpRight />
-              </button>
-            ))}
-            {shownProjects.length === 0 && (
-              <div className="empty-state">
-                <h3>No projects found</h3>
-                <p>
-                  {projects.length === 0
-                    ? "Create a project in a department where you are a member."
-                    : "No projects match this status filter."}
-                </p>
-              </div>
-            )}
-          </div>
+          <DataView<Project>
+            id="projects"
+            rows={projects}
+            rowKey={(project) => project.id}
+            title={(project) => project.name}
+            subtitle={(project) => project.code}
+            status={(project) => project.status}
+            statusLabel={(status) => STATUS_LABELS[status as ProjectStatus] ?? status}
+            statusOrder={PROJECT_STATUSES}
+            columns={[
+              { key: "client", label: "Client", render: (project) => project.clientName || <span className="muted">None</span> },
+              { key: "site", label: "Site", render: (project) => project.siteLocation || <span className="muted">None</span> },
+              { key: "department", label: "Department", render: (project) => project.department.name },
+              { key: "dates", label: "Planned", render: (project) => (project.plannedStart || project.plannedEnd ? `${shortDate(project.plannedStart)} to ${shortDate(project.plannedEnd)}` : <span className="muted">Not set</span>) },
+            ]}
+            onOpen={(project) => { setMessage(""); void loadDetail(project.id).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Project details could not be loaded.")); }}
+            searchText={(project) => `${project.code} ${project.name} ${project.clientName ?? ""} ${project.siteLocation ?? ""} ${project.department.name}`}
+            noun="projects"
+            itemLabel="Project"
+            cardMeta={(project) => [project.clientName, project.siteLocation]}
+            tools={<DownloadLink format="xlsx" params={{ source: "projects" }} />}
+            emptyText="Create a project in a department where you are a member."
+          />
         </>
       )}
     </div>

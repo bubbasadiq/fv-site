@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next'
+import '@fontsource-variable/inter'
 import './globals.css'
+import './design.css'
 
 export const metadata: Metadata = {
   title: 'Frontera Verde | Company Operations',
@@ -25,11 +27,8 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light dark',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: 'white' },
-    { media: '(prefers-color-scheme: dark)', color: 'black' },
-  ],
+  colorScheme: 'light',
+  themeColor: '#fbfbfc',
 }
 
 export default function RootLayout({

@@ -84,7 +84,7 @@ export default function MyWorkWorkspace({ go }: { go: (module: string, page?: st
               const overdue = item.due !== null && item.due < today() && section.kind !== "draft";
               return (
                 <button className="record-card" key={`${item.kind}-${item.reference}-${item.title}`} onClick={() => open(item)}>
-                  <span className={`badge ${overdue ? "orange" : section.kind === "approval" ? "blue" : "purple"}`}>{overdue ? "Overdue" : item.status}</span>
+                  <span className={`badge ${overdue ? "red" : "blue"}`}>{overdue ? "Overdue" : item.status}</span>
                   <h3>{item.title}</h3>
                   <p>{item.page}, {item.department}</p>
                   {item.due && <small>Due {fmtDate(item.due)}</small>}

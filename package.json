@@ -29,10 +29,12 @@
     "test:navigation": "node scripts/tests/test-navigation.cjs",
     "test:exports": "node scripts/tests/test-exports.cjs",
     "test:search": "node scripts/tests/test-search.cjs",
-    "test:security": "node scripts/tests/test-security.cjs"
+    "test:security": "node scripts/tests/test-security.cjs",
+    "test:messages": "node scripts/tests/test-messages.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@fontsource-variable/inter": "^5.3.2",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "better-auth": "^1.7.18",

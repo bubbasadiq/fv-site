@@ -168,8 +168,8 @@ export default function StockImport({ stores, onCancel, onDone }: {
             <span className="import-chips">
               <span className="badge blue">{NUMBER.format(preview.summary.changes)} stock changes</span>
               <span className="badge green">{NUMBER.format(preview.summary.newItems)} new items</span>
-              <span className="badge purple">{NUMBER.format(preview.summary.unchanged)} unchanged</span>
-              {preview.summary.warnings > 0 && <span className="badge orange">{NUMBER.format(preview.summary.warnings)} to review</span>}
+              <span className="badge grey">{NUMBER.format(preview.summary.unchanged)} unchanged</span>
+              {preview.summary.warnings > 0 && <span className="badge amber">{NUMBER.format(preview.summary.warnings)} to review</span>}
               {errors > 0 && <span className="badge red">{NUMBER.format(errors)} to fix</span>}
               {preview.summary.skipped > 0 && <span className="badge">{NUMBER.format(preview.summary.skipped)} skipped</span>}
             </span>

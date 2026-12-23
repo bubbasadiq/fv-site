@@ -1,11 +1,14 @@
 "use client";
 
+import RecordSide from "@/components/record-side";
+import DataView from "@/components/data-view";
+
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import HistoryList from "@/components/history-list";
 import DownloadLink from "@/components/download-link";
 import { usePageIntent } from "@/lib/ui/intents";
 import { ArrowLeft, ArrowUpRight, Plus, X } from "lucide-react";
-import { isLeadStatus, LEAD_TRANSITIONS, type LeadStatus } from "@/lib/validation/business-leads";
+import { isLeadStatus, LEAD_STATUSES, LEAD_TRANSITIONS, type LeadStatus } from "@/lib/validation/business-leads";
 
 type Department = { id: string; name: string };
 type Lead = {
@@ -221,7 +224,7 @@ export default function BusinessLeadsWorkspace() {
         </form>
       )}
       {loading ? <p role="status">Loading business leads...</p> : selected && !editing ? (
-        <section className="detail-view">
+        <section className="detail-view with-side">
           <div className="detail-columns">
             <div><span>Status</span><strong>{LABELS[selected.status]}</strong></div>
             <div><span>Contact</span><strong>{selected.contactName}</strong></div>
@@ -231,20 +234,30 @@ export default function BusinessLeadsWorkspace() {
             <div><span>Follow-up</span><strong>{selected.followUpDate ? new Date(selected.followUpDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "Not scheduled"}</strong></div>
             <div className="wide"><span>Notes</span><strong>{selected.notes || "None"}</strong></div>
           </div>
-          <HistoryList events={audit} />
+          <RecordSide history={<HistoryList events={audit} />} discussion={null} />
         </section>
       ) : !creating && !editing ? (
-        <div>
-          <div className="record-grid">
-          {leads.map((lead) => <button type="button" className="record-card" key={lead.id} onClick={() => {
-            setMessage("");
-            void loadDetail(lead.id).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Lead could not be loaded."));
-          }}>
-            <span className="badge blue">{LABELS[lead.status]}</span><h3>{lead.organisation}</h3><p>{lead.contactName}</p>{lead.followUpDate && <small>Follow up {new Date(lead.followUpDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</small>}<span className="record-id">{lead.department.name}</span><ArrowUpRight />
-          </button>)}
-          {leads.length === 0 && !message && <div className="empty-state"><h3>No leads yet</h3><p>Leads and contacts you add appear here.</p></div>}
-          </div>
-        </div>
+        <DataView<Lead>
+          id="business-leads"
+          rows={leads}
+          rowKey={(lead) => lead.id}
+          title={(lead) => lead.organisation}
+          subtitle={(lead) => lead.contactName}
+          status={(lead) => lead.status}
+          statusLabel={(status) => LABELS[status as LeadStatus] ?? status}
+          statusOrder={LEAD_STATUSES}
+          columns={[
+            { key: "contact", label: "Email or phone", render: (lead) => lead.contactEmail || lead.contactPhone || <span className="muted">None</span> },
+            { key: "department", label: "Department", render: (lead) => lead.department.name },
+            { key: "follow", label: "Follow up", render: (lead) => (lead.followUpDate ? new Date(lead.followUpDate).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : <span className="muted">None</span>) },
+          ]}
+          onOpen={(lead) => { setMessage(""); void loadDetail(lead.id).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "Lead could not be loaded.")); }}
+          searchText={(lead) => `${lead.organisation} ${lead.contactName} ${lead.contactEmail ?? ""} ${lead.department.name}`}
+          noun="leads"
+          itemLabel="Organisation"
+          cardMeta={(lead) => [lead.department.name]}
+          emptyText="Leads and contacts you add appear here."
+        />
       ) : null}
     </div>
   );

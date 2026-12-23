@@ -73,7 +73,8 @@ const permissions = [
   ["subcontractors.manage", "Register subcontractors, raise claims and record ratings"],
   ["subcontractors.approve", "Approve subcontractors and certify claims raised by others"],
   ["subcontractors.read.all", "View subcontractor records across departments"],
-  ["hse.records.read.all", "View HSE incidents across departments, including security incidents"]
+  ["hse.records.read.all", "View HSE incidents across departments, including security incidents"],
+  ["messages.use", "Use Messages: channels, direct conversations and record discussions"]
 ];
 
 const rolePermissions = {
@@ -181,6 +182,12 @@ const rolePermissions = {
     "inventory.read", "inventory.request"
   ]
 };
+
+// Messaging is for office staff. Site staff and guards do not get it.
+for (const role of ["BOARD_EXECUTIVE", "COO", "CFO", "OPS_BD_LEAD", "PROJECT_MANAGER", "FINANCE_LEAD", "FINANCE_ASSISTANT", "HR_OFFICER", "PROCUREMENT_OFFICER", "HSE_OFFICER", "LOGISTICS_STOREKEEPER", "SECURITY_SUPERVISOR"]) {
+  rolePermissions[role].push("messages.use");
+}
+
 
 async function main() {
   const connectionString = process.env.DATABASE_URL;

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { postRecordEvent } from "@/lib/messages/service";
 import { applyTransitionEffects, EffectConflict } from "@/lib/registers/effects";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -178,6 +179,7 @@ export async function PATCH(request: Request, context: Context) {
             changes: { registerKey: def.key, from: entry.status, to: transition.to, note },
           },
         });
+        if (def.key === "subcontract.claims") await postRecordEvent(tx, "SUBCONTRACT_CLAIM", entry.id, `${session.user.name}: ${transition.label.toLowerCase()}${note ? `, ${note}` : ""}`);
         return tx.registerEntry.findUniqueOrThrow({ where: { id: entry.id }, select: ENTRY_SELECT });
       });
       return NextResponse.json({ entry: saved }, { headers: NO_STORE });

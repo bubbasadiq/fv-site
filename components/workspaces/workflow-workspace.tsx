@@ -1,5 +1,11 @@
 "use client";
 
+import RecordSide from "@/components/record-side";
+import DataView, { money } from "@/components/data-view";
+import { useMe } from "@/components/me-context";
+
+import { statusTone } from "@/lib/ui/status";
+
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import HistoryList from "@/components/history-list";
 import { displayValue, fieldLabel, formatMoney } from "@/lib/ui/format";
@@ -162,6 +168,20 @@ const FORMS: Record<WorkflowModule, { titleLabel: string; fields: Field[] }> = {
   },
 };
 
+const ACTION_LABELS: Partial<Record<WorkflowStatus, string>> = {
+  DRAFT: "Back to draft", SUBMITTED: "Submit", APPROVED: "Approve", REJECTED: "Reject", ORDERED: "Mark as ordered", RECEIVED: "Mark as received",
+  PAID: "Mark as paid", RECONCILED: "Reconcile", OPEN: "Reopen", UNDER_REVIEW: "Start review", CONTAINED: "Mark as contained",
+  IN_PROGRESS: "Start work", COMPLETED: "Complete", CLOSED: "Close", CANCELLED: "Cancel",
+};
+
+const STATUS_ORDER: Record<WorkflowModule, WorkflowStatus[]> = {
+  PROCUREMENT: ["DRAFT", "SUBMITTED", "APPROVED", "ORDERED", "RECEIVED", "REJECTED"],
+  FINANCE: ["DRAFT", "SUBMITTED", "APPROVED", "PAID", "RECONCILED", "REJECTED"],
+  FLEET: ["DRAFT", "SUBMITTED", "APPROVED", "IN_PROGRESS", "COMPLETED", "REJECTED"],
+  HR: ["DRAFT", "SUBMITTED", "APPROVED", "REJECTED"],
+  HSE: ["OPEN", "UNDER_REVIEW", "CONTAINED", "IN_PROGRESS", "CLOSED"],
+};
+
 const STATUS_LABELS: Record<WorkflowStatus, string> = {
   DRAFT: "Draft",
   SUBMITTED: "Submitted",
@@ -232,15 +252,6 @@ function formatDate(value: string | null): string {
       });
 }
 
-function statusTone(status: WorkflowStatus): string {
-  if (["APPROVED", "RECEIVED", "PAID", "RECONCILED", "COMPLETED", "CLOSED"].includes(status)) {
-    return "green";
-  }
-  if (["REJECTED", "CANCELLED", "CRITICAL", "HIGH"].includes(status)) {
-    return "orange";
-  }
-  return "blue";
-}
 
 const formatAmount = (value: string) => Number(value).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -281,6 +292,7 @@ export default function WorkflowWorkspace({
   page: string;
 }) {
   const settings = WORKFLOW_MODULES[module];
+  const { me } = useMe();
   const formDefinition = FORMS[module];
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -763,7 +775,7 @@ export default function WorkflowWorkspace({
       {loading ? (
         <p className="upload-message" role="status">Loading...</p>
       ) : selected ? (
-        <section className="detail-view">
+        <section className="detail-view with-side">
           <div className="detail-head">
             <div>
               <h1>{selected.title}</h1>
@@ -808,16 +820,16 @@ export default function WorkflowWorkspace({
                   key={status}
                   className={["APPROVED", "RECEIVED", "PAID", "RECONCILED", "COMPLETED", "CLOSED"].includes(status)
                     ? "primary-button"
-                    : "secondary-button"}
+                    : status === "REJECTED" || status === "CANCELLED" ? "secondary-button danger-button" : "secondary-button"}
                   type="button"
                   disabled={saving}
                   onClick={() => void transition(status)}
                 >
-                  {STATUS_LABELS[status]}
+                  {ACTION_LABELS[status] ?? STATUS_LABELS[status]}
                 </button>
               ))}
           </div>
-          <HistoryList events={auditEvents} />
+          <RecordSide history={<HistoryList events={auditEvents} />} discussion={module === "PROCUREMENT" ? { type: "PURCHASE_REQUEST", id: selected.id } : module === "HSE" ? { type: "INCIDENT", id: selected.id } : null} />
         </section>
       ) : (
         <>
@@ -831,52 +843,35 @@ export default function WorkflowWorkspace({
               </p>
             </div>
           )}
-          <div className="module-toolbar">
-            <div>
-              <h2>{shown.length} {shown.length === 1 ? "request" : "requests"}</h2>
-            </div>
-            <div className="filter-row">
-              <DownloadLink format="xlsx" params={{ source: "workflow", module, page: page === "Dashboard" ? undefined : page }} />
-              <label className="filter-select">
-                Status
-                <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-                  <option value="ALL">All statuses</option>
-                  {statuses.map((status) => (
-                    <option key={status} value={status}>{STATUS_LABELS[status]}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </div>
-          <div className="record-grid">
-            {shown.map((workflow) => (
-              <button
-                className="record-card"
-                key={workflow.id}
-                onClick={() => void loadDetail(workflow.id).catch((error: unknown) =>
-                  setMessage(error instanceof Error ? error.message : "This request could not be opened. Try again."),
-                )}
-              >
-                <span className="record-id">{workflow.reference}, {workflow.department.name}</span>
-                <span className={`badge ${statusTone(workflow.status)}`}>
-                  {STATUS_LABELS[workflow.status]}
-                </span>
-                <h3>{workflow.title}</h3>
-                <p>{workflow.counterparty || workflow.createdBy?.name || "Department workflow"}</p>
-                <small>
-                  {workflow.amount ? `${workflow.currency} ${formatAmount(workflow.amount)}, ` : ""}
-                  {formatDate(workflow.dueDate)}
-                </small>
-                <ArrowUpRight />
-              </button>
-            ))}
-            {shown.length === 0 && (
-              <div className="empty-state">
-                <h3>No requests yet</h3>
-                <p>No records are available in the departments you can access.</p>
-              </div>
-            )}
-          </div>
+          <DataView<Workflow>
+            id={`workflow:${module}`}
+            rows={workflows}
+            rowKey={(workflow) => workflow.id}
+            title={(workflow) => workflow.title}
+            subtitle={(workflow) => workflow.reference}
+            status={(workflow) => workflow.status}
+            statusLabel={(status) => STATUS_LABELS[status as WorkflowStatus] ?? status}
+            statusOrder={STATUS_ORDER[module]}
+            columns={[
+              ...(module === "HSE" ? [] : [{ key: "counterparty", label: module === "PROCUREMENT" ? "Supplier" : module === "FINANCE" ? "Payee" : "With", render: (workflow: Workflow) => workflow.counterparty || <span className="muted">None</span> }]),
+              { key: "department", label: "Department", render: (workflow: Workflow) => workflow.department.name },
+              { key: "raisedBy", label: "Raised by", render: (workflow: Workflow) => workflow.createdBy?.name ?? <span className="muted">Unknown</span> },
+              { key: "due", label: module === "HSE" ? "Date" : "Needed by", render: (workflow: Workflow) => (workflow.dueDate ? formatDate(workflow.dueDate) : <span className="muted">None</span>) },
+              ...(module === "HSE" ? [] : [{ key: "amount", label: "Amount", num: true, render: (workflow: Workflow) => (workflow.amount ? money(Number(workflow.amount), workflow.currency ?? "NGN") : <span className="muted">None</span>) }]),
+            ]}
+            onOpen={(workflow) => void loadDetail(workflow.id).catch((error: unknown) => setMessage(error instanceof Error ? error.message : "This request could not be opened. Try again."))}
+            searchText={(workflow) => `${workflow.reference} ${workflow.title} ${workflow.counterparty ?? ""} ${workflow.department.name} ${workflow.createdBy?.name ?? ""}`}
+            noun={module === "HSE" ? "incidents" : "requests"}
+            itemLabel={module === "HSE" ? "Incident" : "Request"}
+            amount={module === "HSE" ? undefined : (workflow) => (workflow.amount ? Number(workflow.amount) : null)}
+            cardMeta={(workflow) => [workflow.department.name, workflow.dueDate ? `Due ${formatDate(workflow.dueDate)}` : null]}
+            views={[
+              ...(STATUS_ORDER[module].includes("SUBMITTED") ? [{ label: "Waiting for approval", filter: (workflow: Workflow) => workflow.status === "SUBMITTED" }] : []),
+              { label: "Raised by me", filter: (workflow: Workflow) => Boolean(me && workflow.createdBy?.name === me.user.name) },
+            ]}
+            tools={<DownloadLink format="xlsx" params={{ source: "workflow", module, page: page === "Dashboard" ? undefined : page }} />}
+            emptyText="No records are available in the departments you can access."
+          />
         </>
       )}
     </div>
