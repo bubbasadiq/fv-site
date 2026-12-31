@@ -217,7 +217,7 @@ function Shell({ user }: { user: CurrentUser }) {
       .map((entry) => ({ ...entry, children: entry.children.filter((page) => allowed.get(entry.label)!.has(page)) }))
   }, [me])
   const canOpen = (moduleLabel: string, page: string) => visibleModules.some((entry) => entry.label === moduleLabel && entry.children.includes(page))
-  const [active, setActive] = useState('Home'); const [child, setChild] = useState('Company Overview'); const [expanded, setExpanded] = useState<string[]>([]); const [myWorkCount, setMyWorkCount] = useState(0); const [collapsed, setCollapsed] = useState(false); const [mobile, setMobile] = useState(false); const [query, setQuery] = useState(''); const [filter, setFilter] = useState('All'); const [form, setForm] = useState(false); const [selected, setSelected] = useState<RecordItem | null>(null); const [notice, setNotice] = useState(''); const [customRecords, setCustomRecords] = useState<RecordItem[]>([]); const [recordsLoading, setRecordsLoading] = useState(false); const [savingRecord, setSavingRecord] = useState(false); const [title, setTitle] = useState(''); const [description, setDescription] = useState('')
+  const [active, setActive] = useState('Home'); const [child, setChild] = useState('Company Overview'); const [expanded, setExpanded] = useState<string[]>([]); const [visit, setVisit] = useState(0); const [myWorkCount, setMyWorkCount] = useState(0); const [collapsed, setCollapsed] = useState(false); const [mobile, setMobile] = useState(false); const [query, setQuery] = useState(''); const [filter, setFilter] = useState('All'); const [form, setForm] = useState(false); const [selected, setSelected] = useState<RecordItem | null>(null); const [notice, setNotice] = useState(''); const [customRecords, setCustomRecords] = useState<RecordItem[]>([]); const [recordsLoading, setRecordsLoading] = useState(false); const [savingRecord, setSavingRecord] = useState(false); const [title, setTitle] = useState(''); const [description, setDescription] = useState('')
   const notify = (message: string) => setNotice(message)
   useEffect(() => {
     if (!me) return
@@ -244,7 +244,7 @@ function Shell({ user }: { user: CurrentUser }) {
     (active === "Projects & Construction" &&
       (child === "Projects" ||
         projectWorkTypeForPage(active, child) !== null));
-  const go = (label: string, page = 'Dashboard') => { if (modules.some(m => m.label === label)) setExpanded(x => [...new Set([...x, label])]); setActive(label); setChild(page); setSelected(null); setFilter('All'); setQuery(''); setForm(false); setMobile(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const go = (label: string, page = 'Dashboard') => { setVisit(v => v + 1); if (modules.some(m => m.label === label)) setExpanded(x => [...new Set([...x, label])]); setActive(label); setChild(page); setSelected(null); setFilter('All'); setQuery(''); setForm(false); setMobile(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   useEffect(() => {
     let cancelled = false;
 
@@ -393,7 +393,10 @@ function Shell({ user }: { user: CurrentUser }) {
     {mobile && <button type="button" className="sidebar-backdrop" aria-label="Close navigation" onClick={() => setMobile(false)} />}
     <main className="main-content">
       <header className="mobile-bar"><button type="button" className="icon-button" onClick={() => setMobile(true)} aria-label="Open navigation"><Menu /></button><strong>{currentTitle}</strong><QuickCreate go={go} /></header>
-      {active === 'Home' ? <HomeWorkspace userName={user.name} go={go} /> : active === 'My Work' ? <MyWorkWorkspace go={go} /> : active === 'Messages' ? <MessagesWorkspace go={go} /> : active === 'Administration' ? <AdminWorkspace currentUserEmail={user.email} /> : active === 'Account' ? <AccountWorkspace name={user.name} email={user.email} /> : me && module && !canOpen(module.label, child) ? <NoAccess go={go} /> : !me && module ? <p className="upload-message page-content">Loading...</p> : <Workspace module={module ?? modules[0]} child={child} navigate={go} items={shown} statuses={statuses} filter={filter} setFilter={setFilter} form={form} setForm={setForm} selected={selected} setSelected={setSelected} title={title} setTitle={setTitle} description={description} setDescription={setDescription} createRecord={createRecord} notify={notify} recordsLoading={recordsLoading} />}
+      {/* Keyed by each visit, so clicking a page you are already on loads it fresh. */}
+      <div className="page-frame" key={visit}>
+        {active === 'Home' ? <HomeWorkspace userName={user.name} go={go} /> : active === 'My Work' ? <MyWorkWorkspace go={go} /> : active === 'Messages' ? <MessagesWorkspace go={go} /> : active === 'Administration' ? <AdminWorkspace currentUserEmail={user.email} /> : active === 'Account' ? <AccountWorkspace name={user.name} email={user.email} /> : me && module && !canOpen(module.label, child) ? <NoAccess go={go} /> : !me && module ? <p className="upload-message page-content">Loading...</p> : <Workspace module={module ?? modules[0]} child={child} navigate={go} items={shown} statuses={statuses} filter={filter} setFilter={setFilter} form={form} setForm={setForm} selected={selected} setSelected={setSelected} title={title} setTitle={setTitle} description={description} setDescription={setDescription} createRecord={createRecord} notify={notify} recordsLoading={recordsLoading} />}
+      </div>
       {notice && <div className="toast" role="status"><Check /> {notice}</div>}
     </main>
   </div></MessagesProvider>

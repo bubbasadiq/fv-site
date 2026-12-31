@@ -8,6 +8,8 @@ import { statusLabel } from "@/lib/registers/types";
 import { WORKFLOW_MODULES } from "@/lib/validation/workflows";
 
 export const runtime = "nodejs";
+const PARKED = /(SUSPENDED|BLACKLISTED|REJECTED|CANCELLED|ON_HOLD|EXPIRED|INACTIVE|CLOSED|ARCHIVED|WITHDRAWN)/;
+
 export const dynamic = "force-dynamic";
 
 type WorkItem = {
@@ -63,7 +65,9 @@ export async function GET(request: Request) {
     for (const def of REGISTERS) {
       const approvalStatuses = Object.entries(def.transitions)
         .filter(([, transitions]) => transitions.some((transition) => transition.level === "approve"))
-        .map(([status]) => status);
+        .map(([status]) => status)
+        // Parked records (suspended, rejected, on hold) can be reinstated by an approver but are not waiting on anyone.
+        .filter((status) => !PARKED.test(status));
       const canApprove = def.permissions.approve ? permissions.has(def.permissions.approve) : false;
       if (canApprove && approvalStatuses.length && departmentIds.length) {
         const waiting = await prisma.registerEntry.findMany({
@@ -137,10 +141,11 @@ export async function GET(request: Request) {
       }
       const invoices = await prisma.supplierInvoice.findMany({
         where: { status: "AWAITING_REVIEW", purchaseOrder: { departmentId: { in: departmentIds } }, ...notMine },
-        select: { invoiceNumber: true, purchaseOrder: { select: { reference: true, department: { select: { name: true } } } } },
+        select: { invoiceNumber: true, amount: true, currency: true, createdAt: true, purchaseOrder: { select: { id: true, reference: true, department: { select: { name: true } } } } },
         take: 100,
       });
-      for (const item of invoices) items.push({ kind: "approval", module: "Procurement", page: "Purchase Orders", reference: item.purchaseOrder.reference, title: `Verify invoice ${item.invoiceNumber}`, status: "Awaiting verification", department: item.purchaseOrder.department.name, due: null, recordId: null });
+      // Opens the order the invoice belongs to, where it is verified.
+      for (const item of invoices) items.push({ kind: "approval", module: "Procurement", page: "Purchase Orders", reference: item.purchaseOrder.reference, title: `Verify invoice ${item.invoiceNumber}`, status: "Awaiting verification", department: item.purchaseOrder.department.name, due: null, recordId: item.purchaseOrder.id, since: item.createdAt.toISOString(), amount: item.amount.toString(), currency: item.currency });
     }
 
     return NextResponse.json({ items }, { headers: { "Cache-Control": "private, no-store" } });

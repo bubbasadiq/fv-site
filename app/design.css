@@ -430,3 +430,5 @@ td .chip.block { display: flex; width: 100%; padding: 5px 8px; }
 @media (max-width: 900px) {
   .page-head-actions .quick-create, .conv-list-head { display: none; }
 }
+.page-frame { display: contents; }
+.card-foot { margin: 0; padding: 10px 16px; border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 13px; }

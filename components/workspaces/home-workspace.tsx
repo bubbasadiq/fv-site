@@ -66,6 +66,18 @@ export default function HomeWorkspace({ userName, go }: { userName: string; go: 
   const [feed, setFeed] = useState<FeedItem[] | null>(null);
   const [error, setError] = useState("");
 
+  const [tick, setTick] = useState(0);
+  // Keeps the home screen current while it is open: every two minutes and whenever the window regains focus.
+  useEffect(() => {
+    const again = () => document.visibilityState === "visible" && setTick((value) => value + 1);
+    const timer = window.setInterval(again, 120000);
+    window.addEventListener("focus", again);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", again);
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     Promise.all([
@@ -81,7 +93,7 @@ export default function HomeWorkspace({ userName, go }: { userName: string; go: 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [tick]);
 
   useEffect(() => {
     if (!messages.enabled) return;
@@ -101,7 +113,10 @@ export default function HomeWorkspace({ userName, go }: { userName: string; go: 
   const breakdown = useMemo(() => {
     const counts = new Map<string, number>();
     for (const item of decisions) counts.set(item.page, (counts.get(item.page) ?? 0) + 1);
-    return [...counts.entries()].slice(0, 3).map(([page, count]) => `${count} ${page.toLowerCase().replace(/s$/, count === 1 ? "" : "s")}`).join(", ");
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    const named = sorted.slice(0, 2).map(([page, count]) => `${count} ${page.toLowerCase().replace(/s$/, count === 1 ? "" : "s")}`);
+    const rest = sorted.slice(2).reduce((sum, [, count]) => sum + count, 0);
+    return rest ? `${named.join(", ")} and ${rest} more` : named.join(" and ");
   }, [decisions]);
 
   const open = (item: WorkItem) => {
@@ -135,7 +150,7 @@ export default function HomeWorkspace({ userName, go }: { userName: string; go: 
         <button type="button" className={`metric-card ${overdue.length ? "red" : ""}`} onClick={() => go("My Work", "My Work")}>
           <small>Overdue</small>
           <strong>{work ? overdue.length : "..."}</strong>
-          <em>{work ? (oldest !== null && decisions.length ? `Oldest decision waiting ${waitingLabel(oldest).toLowerCase()}` : "Nothing past its date") : " "}</em>
+          <em>{work ? (decisions.length && oldest ? `Oldest decision has waited ${waitingLabel(oldest)}` : overdue.length ? "Past their due date" : "Nothing past its date") : " "}</em>
         </button>
         {figures?.committed && (
           <button type="button" className="metric-card" onClick={() => go("Procurement", "Purchase Orders")}>
@@ -191,6 +206,9 @@ export default function HomeWorkspace({ userName, go }: { userName: string; go: 
                     })}
                   </tbody>
                 </table>
+                {decisions.length > 8 && (
+                  <p className="card-foot">The 8 that have waited longest, of {decisions.length}. <button type="button" className="text-button" onClick={() => go("My Work", "My Work")}>See all in My work</button></p>
+                )}
               </div>
             )}
           </section>

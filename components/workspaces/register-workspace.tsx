@@ -11,7 +11,7 @@ import SubcontractorSummary from "@/components/subcontractor-summary";
 import DownloadLink from "@/components/download-link";
 import { ArrowLeft, ArrowUpRight, Check, Download, Pencil, Plus, Upload, X } from "lucide-react";
 import { getRegister } from "@/lib/registers/definitions";
-import { humanize, optionLabel, statusLabel, statusTone, type FieldDef, type OfferedTransition, type RegisterDef } from "@/lib/registers/types";
+import { humanize, sentenceCase, optionLabel, statusLabel, statusTone, type FieldDef, type OfferedTransition, type RegisterDef } from "@/lib/registers/types";
 import { usePageIntent } from "@/lib/ui/intents";
 
 type Department = { id: string; name: string };
@@ -180,7 +180,7 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
           departments={departments}
           onCancel={() => setMode("list")}
           onSaved={async (entry) => {
-            setMessage(`${humanize(def.noun)} ${entry.reference} saved.`);
+            setMessage(`${sentenceCase(def.noun)} ${entry.reference} saved.`);
             await load();
             await openDetail(entry.id);
           }}
@@ -241,7 +241,7 @@ export default function RegisterWorkspace({ registerKey }: { registerKey: string
             onOpen={(entry) => void openDetail(entry.id)}
             searchText={(entry) => `${entry.reference} ${entry.title} ${entry.department.name} ${summaryFields.map((field) => entry.data[field.key] === undefined ? "" : formatValue(field, entry, refLabels)).join(" ")}`}
             noun={plural(def.noun)}
-            itemLabel={humanize(def.noun)}
+            itemLabel={sentenceCase(def.noun)}
             amount={moneyField ? (entry) => (entry.data[moneyField.key] === undefined || entry.data[moneyField.key] === "" ? null : Number(entry.data[moneyField.key])) : undefined}
             cardMeta={(entry) => shownFields.slice(0, 2).map((field) => (entry.data[field.key] === undefined || entry.data[field.key] === "" ? null : formatValue(field, entry, refLabels)))}
             tools={<DownloadLink format="xlsx" params={{ source: "register", key: def.key }} />}

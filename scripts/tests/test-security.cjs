@@ -72,6 +72,13 @@ async function main() {
   check("Unknown incident category is refused", badCategory.status === 400, badCategory.status);
   const storeHse = await call(u("store"), "GET", "/api/workflows?module=HSE");
   check("Staff without HSE access cannot see incidents", storeHse.status === 403, storeHse.status);
+  // Management reads incidents company-wide but does not change them.
+  const cooHse = await call(u("coo"), "GET", "/api/workflows?module=HSE");
+  check("COO can read incidents across departments", cooHse.status === 200 && cooHse.data.workflows.some((w) => w.id === incident.data.workflow.id), cooHse.status);
+  const cooEdit = await call(u("coo"), "PATCH", `/api/workflows/${incident.data.workflow.id}?module=HSE`, { status: "UNDER_REVIEW" });
+  check("but cannot change them", [403, 404].includes(cooEdit.status), cooEdit.status);
+  const cooNav = (await call(u("coo"), "GET", "/api/me")).data.navigation;
+  check("and has the incidents page in the sidebar", cooNav.some((n) => n.module === "HSE & Incidents" && n.pages.includes("Incidents and Hazards")), JSON.stringify(cooNav.map((n) => n.module)));
 
   // Subcontractor register
   const procurement = await deptOf("proc", "Procurement");
@@ -117,6 +124,10 @@ async function main() {
 
   const claim2 = await call(u("pm"), "POST", "/api/registers/subcontract.claims", { ...claimBody, data: { ...claimBody.data, claimNumber: 2 } });
   const sub2 = await move("pm", "subcontract.claims", claim2.data.entry, "SUBMITTED");
+  // Checked while the subcontractor is approved: suspended ones are not counted as expiring.
+  const dash = await call(u("proc"), "GET", "/api/dashboard");
+  const card = dash.data.cards?.find((item) => item.key === "reg:subcontract.register");
+  check("Dashboard counts insurance expiring within 30 days", card && card.attention >= 1 && /expiring/.test(card.attentionLabel), JSON.stringify(card));
   const suspended = await move("coo", "subcontract.register", await fresh("coo", "subcontract.register", sub.data.entry.id), "SUSPENDED", "Insurance lapsed");
   check("Subcontractor can be suspended", suspended.status === 200, JSON.stringify(suspended.data));
   const blocked = await move("coo", "subcontract.claims", sub2.data.entry, "CERTIFIED");
@@ -135,9 +146,6 @@ async function main() {
   check("Staff without subcontractor access cannot see the register", hrSub.status === 403, hrSub.status);
 
   // Dashboard and search
-  const dash = await call(u("proc"), "GET", "/api/dashboard");
-  const card = dash.data.cards?.find((item) => item.key === "reg:subcontract.register");
-  check("Dashboard counts insurance expiring within 30 days", card && card.attention >= 1 && /expiring/.test(card.attentionLabel), JSON.stringify(card));
   const secDash = await call(u("secsup"), "GET", "/api/dashboard");
   const guardCard = secDash.data.cards?.find((item) => item.key === "reg:security.guards");
   check("Dashboard counts guard licences expiring within 30 days", guardCard && guardCard.attention >= 1, JSON.stringify(guardCard));

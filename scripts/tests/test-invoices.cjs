@@ -51,6 +51,9 @@ async function main() {
   const invoiceB = await call(u("proc"), "POST", `/api/purchase-orders/${orderId}/invoices`, { requestKey: randomUUID(), invoiceNumber: `INV-B-${run}`, invoiceDate: "2026-12-12", currency: "NGN", amount: "28500.00", lines: [{ orderLineId: lineId, quantity: 3, unitPrice: "9500.00" }] });
   check("Rejected invoices no longer count against the order", invoiceB.status === 201 && invoiceB.data.invoice.status === "AWAITING_REVIEW", JSON.stringify(invoiceB.data).slice(0, 300));
   const B = invoiceB.data.invoice.id;
+  const cooWork = await call(u("coo"), "GET", "/api/my-work");
+  const toVerify = cooWork.data.items.find((item) => item.title === `Verify invoice ${invoiceB.data.invoice.invoiceNumber}`);
+  check("The invoice waits in the verifier's My work and opens its order", toVerify && toVerify.recordId === orderId, JSON.stringify(toVerify));
   const verify = await call(u("coo"), "PATCH", `/api/purchase-orders/${orderId}/invoices/${B}`, { action: "verify", note: "Matches GRN" });
   check("Approver verifies and hands over to Finance", verify.status === 200 && verify.data.status === "VERIFIED" && /^PAY-/.test(verify.data.paymentReference), JSON.stringify(verify.data));
   const again = await call(u("coo"), "PATCH", `/api/purchase-orders/${orderId}/invoices/${B}`, { action: "verify" });

@@ -60,7 +60,7 @@ export async function readableRecord(userId: string, type: RecordType, id: strin
     const [workflowType, read, global] = type === "PURCHASE_REQUEST"
       ? ["PROCUREMENT_REQUEST", "procurement.read", undefined]
       : ["HSE_INCIDENT", "hse.records.manage", "hse.records.read.all"];
-    if (!(await hasPermission(userId, read))) return null;
+    if (!(await hasPermission(userId, read)) && !(global && (await hasPermission(userId, global)))) return null;
     const departments = await getScopedDepartmentIds(userId, global);
     const workflow = await prisma.departmentWorkflow.findFirst({
       where: { id, workflowType: workflowType as "PROCUREMENT_REQUEST" | "HSE_INCIDENT", departmentId: { in: departments } },
