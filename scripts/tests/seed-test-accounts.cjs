@@ -37,12 +37,17 @@ const PASSWORD = process.env.TEST_PASSWORD || "DevPass-12345";
   const c = new Client({ connectionString: process.env.DATABASE_URL }); await c.connect();
   for (const [code,name] of DEPTS) await c.query(`INSERT INTO "Department"(id,code,name,"createdAt","updatedAt") VALUES (gen_random_uuid(),$1,$2,NOW(),NOW()) ON CONFLICT (code) DO UPDATE SET name=EXCLUDED.name`,[code,name]);
   for (const [handle,role,name,depts] of USERS) {
-    const email = `${handle}@fv.test`; const id = crypto.randomUUID();
-    const ex = await c.query(`SELECT id FROM "user" WHERE email=$1`,[email]); if (ex.rowCount) continue;
-    await c.query(`INSERT INTO "user"(id,name,email,"emailVerified","createdAt","updatedAt") VALUES ($1,$2,$3,TRUE,NOW(),NOW())`,[id,name,email]);
-    await c.query(`INSERT INTO "account"(id,"accountId","providerId","userId",password,"createdAt","updatedAt") VALUES ($1,$2,'credential',$2,$3,NOW(),NOW())`,[crypto.randomUUID(),id,hash]);
-    await c.query(`INSERT INTO "UserRole"(id,"userId","roleId","assignedAt") SELECT gen_random_uuid(),$1,id,NOW() FROM "Role" WHERE code=$2`,[id,role]);
-    for (const d of depts) await c.query(`INSERT INTO "UserDepartment"(id,"userId","departmentId","assignedAt") SELECT gen_random_uuid(),$1,id,NOW() FROM "Department" WHERE code=$2`,[id,d]);
+    const email = `${handle}@fv.test`;
+    const ex = await c.query(`SELECT id FROM "user" WHERE email=$1`,[email]);
+    let id = ex.rows[0]?.id;
+    if (!id) {
+      id = crypto.randomUUID();
+      await c.query(`INSERT INTO "user"(id,name,email,"emailVerified","createdAt","updatedAt") VALUES ($1,$2,$3,TRUE,NOW(),NOW())`,[id,name,email]);
+      await c.query(`INSERT INTO "account"(id,"accountId","providerId","userId",password,"createdAt","updatedAt") VALUES ($1,$2,'credential',$2,$3,NOW(),NOW())`,[crypto.randomUUID(),id,hash]);
+    }
+    // Fill in anything missing, so running this before or after the role seed both end in the same state.
+    await c.query(`INSERT INTO "UserRole"(id,"userId","roleId","assignedAt") SELECT gen_random_uuid(),$1,r.id,NOW() FROM "Role" r WHERE r.code=$2 AND NOT EXISTS (SELECT 1 FROM "UserRole" x WHERE x."userId"=$1 AND x."roleId"=r.id)`,[id,role]);
+    for (const d of depts) await c.query(`INSERT INTO "UserDepartment"(id,"userId","departmentId","assignedAt") SELECT gen_random_uuid(),$1,dp.id,NOW() FROM "Department" dp WHERE dp.code=$2 AND NOT EXISTS (SELECT 1 FROM "UserDepartment" x WHERE x."userId"=$1 AND x."departmentId"=dp.id)`,[id,d]);
   }
   console.log(`Test accounts ready: ${USERS.map(([handle]) => `${handle}@fv.test`).join(", ")}`); await c.end();
 })().catch(e => { console.error(e); process.exit(1); });

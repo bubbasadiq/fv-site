@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canReadWorkflowModule } from "@/lib/workflow-access";
 import { auth } from "@/lib/auth";
 import { getScopedDepartmentIds } from "@/lib/department-access";
 import { hasPermission } from "@/lib/permissions";
@@ -70,7 +71,7 @@ export async function GET(request: Request) {
         Object.entries(WORKFLOW_MODULES).map(async ([key, settings]) => ({
           key,
           settings,
-          allowed: await hasPermission(userId, settings.readPermission),
+          allowed: await canReadWorkflowModule(userId, settings),
         })),
       ),
     ]);

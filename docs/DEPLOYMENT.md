@@ -7,7 +7,7 @@ This guide covers one Linux virtual machine (for example a Nobus VM) running the
 - Ubuntu 22.04 or 24.04, 2 vCPU and 4 GB RAM is enough for the company
 - Node.js 22 or later, and Corepack (`corepack enable`)
 - PostgreSQL 14 or later, reachable from the VM
-- A domain name pointing at the VM, for example `ops.fronteraverde.ng`
+- A domain name pointing at the VM, for example `ops.fronteraverdeng.com`
 - A persistent disk path for uploaded documents, for example `/var/lib/fv-site/documents`
 
 ## 2. Environment
@@ -16,7 +16,7 @@ Create `/etc/fv-site/env` (readable only by the service user) from `.env.example
 
 ```
 DATABASE_URL=postgresql://fv_app:STRONG_PASSWORD@DB_HOST:5432/fv_operations?sslmode=require
-BETTER_AUTH_URL=https://ops.fronteraverde.ng
+BETTER_AUTH_URL=https://ops.fronteraverdeng.com
 BETTER_AUTH_SECRET=<output of: openssl rand -base64 32>
 FV_DOCUMENT_STORAGE_PATH=/var/lib/fv-site/documents
 NODE_ENV=production
@@ -31,8 +31,8 @@ NODE_ENV=production
 ```
 corepack pnpm install --frozen-lockfile
 corepack pnpm db:migrate
-ADMIN_EMAIL=you@fronteraverde.ng ADMIN_NAME="Your Name" corepack pnpm db:create-admin
-ADMIN_EMAIL=you@fronteraverde.ng corepack pnpm db:seed-rbac
+ADMIN_EMAIL=you@fronteraverdeng.com ADMIN_NAME="Your Name" corepack pnpm db:create-admin
+ADMIN_EMAIL=you@fronteraverdeng.com corepack pnpm db:seed-rbac
 ```
 
 `db:create-admin` prints a temporary password once. Sign in and change it from your name at the bottom of the sidebar. Then create departments and staff accounts from Administration.
@@ -70,38 +70,23 @@ sudo systemctl enable --now fv-site
 
 Run one instance only. Sign-in throttling is kept in the app's memory.
 
-## 5. nginx and HTTPS
+## 5. Public address, HTTPS and backups
+
+Two things are done outside the server first:
+
+1. In the DNS for fronteraverdeng.com, add an A record for `ops` pointing at the VM's public IP.
+2. In the Nobus console, allow inbound ports 80 and 443 from anywhere in the VM's security group. Keep port 22 limited to your own address.
+
+Then, on the server:
 
 ```
-server {
-    listen 443 ssl http2;
-    server_name ops.fronteraverde.ng;
-
-    ssl_certificate     /etc/letsencrypt/live/ops.fronteraverde.ng/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/ops.fronteraverde.ng/privkey.pem;
-
-    # Uploads are capped at 10 MB by the app; leave a little room for the form.
-    client_max_body_size 11m;
-
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        # Required: the app rate-limits sign-in by client address.
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
-
-server {
-    listen 80;
-    server_name ops.fronteraverde.ng;
-    return 301 https://$host$request_uri;
-}
+cd /opt/fv-site/app
+sudo bash scripts/server/go-live.sh ops.fronteraverdeng.com you@fronteraverdeng.com
 ```
 
-Use certbot to issue the certificate. Set `X-Forwarded-For` to `$remote_addr` as shown, not `$proxy_add_x_forwarded_for`, so the app sees one trusted address.
+The script checks the DNS record, installs nginx and certbot, gets the certificate (it renews itself), sets `BETTER_AUTH_URL` to the https address, restarts the app, and turns on nightly backups at 01:30 that keep 30 days. It stops with a plain message if the DNS record or the ports are not ready yet, and it is safe to run again.
+
+After it finishes, the old SSH tunnel to localhost:3000 no longer signs in, because the app now expects the https address.
 
 ## 6. Health check
 
@@ -109,14 +94,24 @@ Use certbot to issue the certificate. Set `X-Forwarded-For` to `$remote_addr` as
 
 ## 7. Backups
 
-Both the database and the document folder must be backed up together.
+`go-live.sh` installs `/usr/local/bin/fv-backup`, which reads the app's own settings, dumps the database and archives the document folder into `/var/backups/fv-site`, and keeps 30 days. It runs nightly from `/etc/cron.d/fv-site-backup` and writes one line per run to `/var/backups/fv-site/backup.log`. Run it by hand at any time with `sudo -u fvsite /usr/local/bin/fv-backup`.
+
+Copy `/var/backups/fv-site` off the machine (for example to Nobus object storage). To restore a day into a scratch database:
 
 ```
-# /etc/cron.d/fv-site-backup, nightly at 01:30
-30 1 * * * fvsite pg_dump --format=custom "$DATABASE_URL" > /var/backups/fv-site/db-$(date +\%F).dump && tar -czf /var/backups/fv-site/documents-$(date +\%F).tar.gz -C /var/lib/fv-site documents
+createdb fv_restore
+pg_restore --no-owner -d fv_restore /var/backups/fv-site/db-2027-01-05.dump
 ```
 
-Copy `/var/backups/fv-site` off the machine (for example to Nobus object storage) and keep at least 30 days. Rehearse a restore with `pg_restore` into a scratch database before go-live.
+## 7a. Before staff start
+
+Run the read-only check. It changes nothing and lists anything that needs attention: test accounts, test departments, records left from testing, accounts without a role or department, and the app address.
+
+```
+sudo -u fvsite -H bash -c 'cd /opt/fv-site/app; set -a; . /etc/fv-site/env; set +a; node scripts/db/go-live-check.cjs'
+```
+
+Staff who request materials from the stores must be members of the department that holds the stock, usually Logistics and Stores.
 
 ## 8. Releasing an update
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { canReadWorkflowModule } from "@/lib/workflow-access";
 import { postRecordEvent } from "@/lib/messages/service";
 import { humanCode } from "@/lib/ui/format";
 import { auth } from "@/lib/auth";
@@ -49,7 +50,7 @@ export async function GET(request: Request, context: RouteContext) {
       );
     }
     const settings = WORKFLOW_MODULES[module];
-    if (!(await hasPermission(session.user.id, settings.readPermission))) {
+    if (!(await canReadWorkflowModule(session.user.id, settings))) {
       return NextResponse.json(
         { error: "You do not have permission to read requests." },
         { status: 403 },
@@ -169,7 +170,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
     const settings = WORKFLOW_MODULES[module];
-    if (!(await hasPermission(session.user.id, settings.readPermission))) {
+    if (!(await canReadWorkflowModule(session.user.id, settings))) {
       return NextResponse.json(
         { error: "You do not have permission to read requests." },
         { status: 403 },

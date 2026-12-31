@@ -124,3 +124,8 @@ export function optionLabel(field: FieldDef, value: string): string {
 }
 
 export { statusTone } from "@/lib/ui/status";
+
+/** First letter capitalised, the rest kept, so "HR document" stays "HR document". */
+export function sentenceCase(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}

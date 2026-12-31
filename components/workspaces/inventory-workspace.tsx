@@ -651,7 +651,9 @@ function RequestsPage({ data, reload, notify }: PageProps) {
 }
 
 function RequestForm({ data, onCancel, onSaved }: { data: Overview; onCancel: () => void; onSaved: (id: string, reference: string) => Promise<void> }) {
-  const [departmentId, setDepartmentId] = useState(data.departments[0]?.id ?? "");
+  // Requests go to the department that holds the stock, so only those are offered.
+  const stocked = data.departments.filter((department) => data.items.some((item) => item.active && item.departmentId === department.id));
+  const [departmentId, setDepartmentId] = useState(stocked[0]?.id ?? "");
   const [project, setProject] = useState("");
   const [requiredBy, setRequiredBy] = useState("");
   const [notes, setNotes] = useState("");
@@ -676,7 +678,11 @@ function RequestForm({ data, onCancel, onSaved }: { data: Overview; onCancel: ()
       <div className="workflow-head"><h2>New material request</h2><button className="icon-button" type="button" onClick={onCancel} aria-label="Close"><X /></button></div>
       {error && <p className="upload-message" role="alert">{error}</p>}
       <div className="form-grid">
-        <label>Department<select value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); setLines([{ itemId: "", quantity: "" }]); }} required>{data.departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
+        {stocked.length === 0 ? (
+          <p className="wide access-note" role="alert">None of your departments hold stock. Ask an administrator to add you to the department that runs the store, usually Logistics and Stores.</p>
+        ) : (
+          <label>Request from<select value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); setLines([{ itemId: "", quantity: "" }]); }} required>{stocked.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
+        )}
         <label>Project or site<input value={project} onChange={(event) => setProject(event.target.value)} maxLength={160} required /></label>
         <label>Required by (optional)<input type="date" value={requiredBy} onChange={(event) => setRequiredBy(event.target.value)} /></label>
         <LinesEditor items={items} lines={lines} setLines={setLines} hint={(itemId) => { const item = items.find((entry) => entry.id === itemId); return item ? `${NUMBER.format(item.onHand)} ${item.unit} in stock` : ""; }} />

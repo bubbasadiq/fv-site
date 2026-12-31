@@ -37,7 +37,7 @@ const PAGE_ACCESS: Record<string, Record<string, string[]>> = {
   },
   HR: { "Leave Requests": ["hr.records.read"] },
   "Logistics & Assets": { "Vehicle Maintenance": ["logistics.records.read"] },
-  "HSE & Incidents": { "Incidents and Hazards": ["hse.records.manage"], "Corrective Actions": ["hse.records.manage"] },
+  "HSE & Incidents": { "Incidents and Hazards": ["hse.records.manage", "hse.records.read.all"], "Corrective Actions": ["hse.records.manage"] },
 };
 
 export type NavModule = { module: string; pages: string[] };
